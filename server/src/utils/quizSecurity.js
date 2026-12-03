@@ -2,6 +2,28 @@ function plainQuestion(question) {
   return question && typeof question.toObject === "function" ? question.toObject() : (question || {});
 }
 
+function plainOption(option) {
+  return option && typeof option.toObject === "function" ? option.toObject() : (option || {});
+}
+
+// Validate persisted as well as newly generated questions before they are shown
+// to learners. Old quiz-bank records must not bypass the concise MCQ contract.
+export function isConciseQuizQuestion(rawQuestion) {
+  const question = plainQuestion(rawQuestion);
+  const questionText = String(question.question || "").trim();
+  if (!question.id || !questionText || questionText.length > 360 || /[\\r\\n]/.test(questionText) || questionText.split(/\\s+/).filter(Boolean).length > 45) return false;
+  const options = Array.isArray(question.options) ? question.options.map(plainOption) : [];
+  if (options.length !== 4) return false;
+  const optionIds = options.map((option) => String(option.id || "").trim());
+  const optionTexts = options.map((option) => String(option.text || "").trim());
+  const normalizedTexts = optionTexts.map((value) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+  if (optionIds.some((value) => !value) || optionTexts.some((value) => !value || value.length > 120 || /[\\r\\n]/.test(value) || value.split(/\\s+/).filter(Boolean).length > 14 || (value.match(/[.!?]/g) || []).length > 1)) return false;
+  if (new Set(optionIds).size !== 4 || new Set(normalizedTexts).size !== 4) return false;
+  if (!optionIds.includes(String(question.correctOptionId || ""))) return false;
+  const explanation = String(question.explanation || "");
+  return explanation.length <= 600 && !/[\\r\\n]/.test(explanation);
+}
+
 export function toPublicQuizQuestion(question) {
   const value = plainQuestion(question);
   return {

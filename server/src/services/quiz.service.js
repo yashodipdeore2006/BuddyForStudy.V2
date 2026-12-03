@@ -51,6 +51,15 @@ function validateQuiz(value) {
   return { title: String(value.title || "Module Quiz"), questions };
 }
 
+export function isValidStoredModuleQuiz(value) {
+  try {
+    validateQuiz(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function generateModuleQuiz({ module, courseTitle, level = "Beginner" }) {
   if (!geminiClient) {
     const error = new Error("Gemini quiz provider is not configured");
@@ -116,5 +125,6 @@ export async function generateModuleQuiz({ module, courseTitle, level = "Beginne
 
 export const __quizServiceTestHooks = Object.freeze({
   isConciseOption,
-  validateQuiz
+  validateQuiz,
+  isValidStoredModuleQuiz
 });

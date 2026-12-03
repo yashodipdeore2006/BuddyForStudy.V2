@@ -1,19 +1,19 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, User as UserIcon, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { routes } from "@/lib/routes";
-import { getAuthDestination, readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { resolvePostAuthDestination } from "@/lib/postAuthDestination";
 
 export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
   const authFlow = useMemo(() => readAuthNavigationState(location.state), [location.state]);
-  const destination = useMemo(() => getAuthDestination(authFlow, routes.home()), [authFlow]);
   const { session, profile, signUp, signInWithGoogle } = useAuth();
-  const googleProfileRedirect = useRef(false);
+  const redirectStarted = useRef(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,21 +24,14 @@ export default function Register() {
   const [marketingEmailConsent, setMarketingEmailConsent] = useState(false);
 
   useEffect(() => {
-    if (session && profile) {
-      if (profile.role === 'admin') {
-        navigate(routes.adminHome(), { replace: true });
-      } else if (googleProfileRedirect.current) {
-        googleProfileRedirect.current = false;
-        navigate(routes.profile(), { replace: true, state: toAuthNavigationState(authFlow) });
-      } else {
-        navigate(destination.to, { replace: true, state: destination.state });
-      }
-    }
-  }, [session, profile, navigate, authFlow, destination]);
+    if (!session || !profile || redirectStarted.current) return;
+    redirectStarted.current = true;
+    void resolvePostAuthDestination(authFlow, profile.role).then((destination) => {
+      navigate(destination.to, { replace: true, state: destination.state });
+    });
+  }, [session, profile, navigate, authFlow]);
 
   const handleGoogle = async (credential: string) => {
-    // Keep users with a protected destination or resumable action on that destination.
-    googleProfileRedirect.current = !authFlow.from && !authFlow.resumeIntent && !authFlow.resumeContext;
     setError(null);
     setLoading(true);
     try {

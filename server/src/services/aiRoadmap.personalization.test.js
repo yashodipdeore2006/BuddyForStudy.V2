@@ -381,3 +381,63 @@ test("Complete Data Science depth keeps its subject-specific comprehensive durat
   assert.ok(totalMinutes >= 70 * 60);
   assert.ok(totalMinutes <= 100 * 60);
 });
+
+
+test("roadmap normalizer converts generated paragraphs into short structured learning copy", () => {
+  const long = "This stage introduces Java programming fundamentals, including the JDK, syntax, types, expressions, methods, and the basic tools needed to compile and run applications. The learner should also review the entire chapter in detail before continuing.";
+  const normalized = __aiRoadmapTestHooks.normalizeRoadmapBlueprint({
+    canonicalTopic: "Java Full Stack Web Development",
+    title: "Java Full Stack Web Development Complete Course",
+    description: long,
+    careerOutcome: long,
+    category: "Web Development",
+    learningOutcomes: [long, "Build a Spring Boot API."],
+    skills: [{
+      id: "java-basics",
+      name: "Java Programming Fundamentals and Development Environment Setup",
+      category: "Programming",
+      importance: "Critical",
+      prerequisites: [],
+      topics: [long, "JDK setup", "Java variables"],
+      searchQueries: ["Java fundamentals"],
+      practiceProject: long,
+      projectPlan: {
+        scenario: long,
+        whyThisProject: long,
+        features: [long, "Add a login form"],
+        architecture: [long],
+        milestones: [long],
+        testingChecklist: [long],
+        industrySkills: [long],
+        githubWorkflow: [long],
+        videoSearchQueries: ["Java programming tutorial"]
+      }
+    }],
+    capstoneProjects: []
+  }, "Java Full Stack Web Development");
+
+  assert.ok(normalized.description.length <= 220);
+  assert.ok(normalized.skills[0].name.length <= 90);
+  assert.ok(normalized.skills[0].topics.every((item) => item.length <= 90 && item.split(/\\s+/).length <= 12));
+  assert.ok(normalized.skills[0].projectPlan.features.every((item) => item.length <= 100));
+  assert.equal(normalized.description.includes("The learner should also review"), false);
+});
+
+test("project briefs use compact structured instructions instead of concatenated essays", () => {
+  const long = "Create the complete application with multiple screens, a database, authentication, validation, deployment, and a detailed documentation package, including all relevant decisions and implementation notes. Then prepare a full written analysis of every feature and system component.";
+  const project = __aiRoadmapTestHooks.projectPlanToContent({
+    scenario: long,
+    whyThisProject: long,
+    features: [long],
+    architecture: [long],
+    milestones: [long],
+    testingChecklist: [long],
+    industrySkills: ["Java", "Spring Boot"],
+    githubWorkflow: [long]
+  }, "Java", "Build a Java project");
+  assert.ok(project.description.length <= 165);
+  assert.ok(project.realWorldScenario.length <= 170);
+  assert.ok(project.instructions.length <= 520);
+  assert.ok(project.objectives.every((item) => item.length <= 105));
+  assert.ok(project.milestones.every((item) => item.length <= 92));
+});

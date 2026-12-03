@@ -2259,6 +2259,7 @@ export const __aiRoadmapTestHooks = Object.freeze({
   normalizeGeminiProviderError,
   normalizeRoadmapBlueprint,
   normalizeProjectPlan,
+  projectPlanToContent,
   buildSharedRoadmapTemplateProfile,
   evaluateResourceAvailability
 });

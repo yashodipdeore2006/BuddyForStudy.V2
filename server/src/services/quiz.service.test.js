@@ -69,3 +69,24 @@ test("saved roadmap module quizzes are reusable only while their MCQ options rem
   stale.questions[0].options[0] = "This is a full paragraph with a detailed explanation and multiple steps, not a concise answer option.";
   assert.equal(isValidStoredModuleQuiz(stale), false);
 });
+
+
+test("module quiz validator rejects long explanations and paragraph-sized question stems", () => {
+  const validQuestions = [
+    { question: "Which keyword declares a class?", options: ["class", "struct", "module", "record"], answer: 0, explanation: "The class keyword declares a Java class." },
+    { question: "Which collection stores unique elements?", options: ["List", "Set", "Queue", "ArrayList"], answer: 1, explanation: "A Set prevents duplicate values." },
+    { question: "Which layer receives HTTP requests?", options: ["Controller", "Repository", "Entity", "Migration"], answer: 0, explanation: "Controllers receive web requests." }
+  ];
+  assert.throws(() => __quizServiceTestHooks.validateQuiz({
+    questions: validQuestions.map((question, index) => ({
+      ...question,
+      explanation: index === 0 ? "This explanation is deliberately long. ".repeat(12) : question.explanation
+    }))
+  }), /invalid explanation/i);
+  assert.throws(() => __quizServiceTestHooks.validateQuiz({
+    questions: validQuestions.map((question, index) => ({
+      ...question,
+      question: index === 0 ? "This is a long paragraph describing multiple concepts and procedures that should not appear as one question stem in a short assessment." : question.question
+    }))
+  }), /non-concise/i);
+});

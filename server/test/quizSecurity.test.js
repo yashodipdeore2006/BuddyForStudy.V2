@@ -85,3 +85,29 @@ test("persisted course MCQs must have four short, distinct answer choices", () =
   assert.equal(isConciseQuizQuestion(paragraph), false);
   assert.equal(isConciseQuizQuestion({ ...valid, options: valid.options.slice(0, 3) }), false);
 });
+
+
+test("public course quiz projection drops legacy paragraph questions but preserves concise saved items", () => {
+  const valid = {
+    id: "valid-q",
+    question: "Which keyword declares a Java class?",
+    options: [
+      { id: "a", text: "class" },
+      { id: "b", text: "interface" },
+      { id: "c", text: "record" },
+      { id: "d", text: "enum" }
+    ],
+    correctOptionId: "a",
+    explanation: "The class keyword declares a class."
+  };
+  const paragraph = {
+    ...valid,
+    id: "old-q",
+    question: "This is a stored paragraph question that contains a lengthy description of a topic, several related concepts, additional background, and multiple clauses instead of a concise assessment question."
+  };
+  const result = toPublicQuiz({ title: "Saved quiz", questionCount: 2, questions: [valid, paragraph] });
+  assert.equal(result.questions.length, 1);
+  assert.equal(result.questionCount, 1);
+  assert.equal(result.questions[0].id, "valid-q");
+  assert.equal(isConciseQuizQuestion({ ...valid, explanation: "This explanation is much too long. ".repeat(15) }), false);
+});

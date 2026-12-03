@@ -54,9 +54,21 @@ function isYouTubeUrl(value) {
   }
 }
 
+function hasUnsafeControlCharacters(value, { allowLineBreaks = false } = {}) {
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    if (code === 127) return true;
+    if (code <= 31) {
+      const allowedLineCharacter = allowLineBreaks && (code === 9 || code === 10 || code === 13);
+      if (!allowedLineCharacter) return true;
+    }
+  }
+  return false;
+}
+
 function isSafePageReference(value) {
   if (!value) return true;
-  if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") && !/[\u0000-\u001f\u007f]/.test(value)) {
+  if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") && !hasUnsafeControlCharacters(value)) {
     return true;
   }
   return isHttpsUrl(value);
@@ -68,11 +80,11 @@ const httpsUrl = z.string().trim().max(500).refine(isHttpsUrl, "Use a valid HTTP
 const pageReference = z.string().trim().max(500).refine(isSafePageReference, "Use a valid site path or HTTPS URL.").optional().default("");
 
 export const contactSubmissionSchema = z.object({
-  name: z.string().trim().min(2).max(80).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "Enter a valid name."),
+  name: z.string().trim().min(2).max(80).refine((value) => !hasUnsafeControlCharacters(value), "Enter a valid name."),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   intent: z.enum(["learning_support", "course_suggestion", "partnership", "feedback_bug"]),
-  topic: z.string().trim().min(2).max(120).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "Enter a valid subject."),
-  message: z.string().trim().min(20).max(4000).refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), "Remove unsupported control characters."),
+  topic: z.string().trim().min(2).max(120).refine((value) => !hasUnsafeControlCharacters(value), "Enter a valid subject."),
+  message: z.string().trim().min(20).max(4000).refine((value) => !hasUnsafeControlCharacters(value, { allowLineBreaks: true }), "Remove unsupported control characters.").transform((value) => value.replace(/\r\n?/g, "\n")),
   issueType: optionalEnum(ISSUE_TYPES),
   courseUrl: pageReference,
   track: optionalText(120),

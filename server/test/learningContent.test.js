@@ -6,7 +6,7 @@ test("compactLearningText keeps short copy and clips long copy at a sentence or 
   assert.equal(compactLearningText("Learn Java basics."), "Learn Java basics.");
   const value = compactLearningText("Learn Java syntax, types, methods, classes, and packages. This second sentence is supporting detail.", { maxChars: 90, maxWords: 12 });
   assert.ok(value.length <= 90);
-  assert.ok(value.split(/\\s+/).length <= 12);
+  assert.ok(value.split(/\s+/).length <= 12);
   assert.equal(value.includes("This second sentence"), false);
 });
 
@@ -14,7 +14,7 @@ test("compactLearningList gives each roadmap point a bounded single idea", () =>
   const long = "Create a complete application with authentication, persistence, validation, testing, deployment, logging, and a detailed technical report.";
   const values = compactLearningList([long, "Spring Boot", "Spring Boot", "JPA"], { maxItems: 3, maxChars: 70, maxWords: 10 });
   assert.equal(values.length, 3);
-  assert.ok(values.every((item) => item.length <= 70 && item.split(/\\s+/).length <= 10));
+  assert.ok(values.every((item) => item.length <= 70 && item.split(/\s+/).length <= 10));
 });
 
 test("saved course projection compacts descriptions, topic lists, project briefs and quiz instructions", () => {
@@ -30,7 +30,7 @@ test("saved course projection compacts descriptions, topic lists, project briefs
         title: long,
         description: long,
         tutorial: { content: long, requiredTopics: [long, "JDK setup"] },
-        project: { description: long, instructions: [long, long, long].join("\\n"), objectives: [long] },
+        project: { description: long, instructions: [long, long, long].join("\n"), objectives: [long] },
         quiz: { instructions: long, focusTopics: [long] }
       }]
     }]

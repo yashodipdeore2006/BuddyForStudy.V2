@@ -418,7 +418,7 @@ test("roadmap normalizer converts generated paragraphs into short structured lea
 
   assert.ok(normalized.description.length <= 220);
   assert.ok(normalized.skills[0].name.length <= 90);
-  assert.ok(normalized.skills[0].topics.every((item) => item.length <= 90 && item.split(/\\s+/).length <= 12));
+  assert.ok(normalized.skills[0].topics.every((item) => item.length <= 90 && item.split(/\s+/).length <= 12));
   assert.ok(normalized.skills[0].projectPlan.features.every((item) => item.length <= 100));
   assert.equal(normalized.description.includes("The learner should also review"), false);
 });

@@ -31,6 +31,10 @@ test("MERN prior-skill checklist uses canonical HTML, CSS, JavaScript and stack 
   assert.ok(checklist.includes("Express.js"));
   assert.ok(checklist.includes("MongoDB"));
   assert.ok(checklist.includes("Git & GitHub"));
+  const javaScriptChecklist = getSkillChecklist("JavaScript full stack web development");
+  assert.ok(javaScriptChecklist.includes("Node.js"));
+  assert.ok(javaScriptChecklist.includes("Express.js"));
+  assert.ok(!javaScriptChecklist.includes("Java Programming Fundamentals"));
 });
 
 test("Java Full Stack checklist selects Java and Spring skills, not the generic JavaScript/MERN stack", () => {

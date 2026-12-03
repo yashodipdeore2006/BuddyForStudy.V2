@@ -35,7 +35,7 @@ export const domainPlaybooks = Object.freeze({
 });
 export function resolveRoadmapDomain({ domain, topic } = {}) {
   const value = String(topic || "").toLowerCase();
-  if (/(^|[^a-z])java($|[^a-z])/.test(value) && !/javascript/.test(value) && /full.?stack|web development|spring boot|java developer/.test(value)) return "java_full_stack";
+  if (/(^|[^a-z])java($|[^a-z])/.test(value) && !/javascript/.test(value) && /ful{1,2}[\s-]?stack|web development|spring boot|java developer/.test(value)) return "java_full_stack";
   const requested = String(domain || "").trim().toLowerCase().replace(/-/g, "_");
   if (Object.hasOwn(domainPlaybooks, requested) && requested !== "general") return requested;
   if (/data analytics|data analyst|business intelligence|power bi|tableau|pandas|data cleaning/.test(value)) return "data";

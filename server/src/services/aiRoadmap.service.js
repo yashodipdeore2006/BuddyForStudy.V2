@@ -265,7 +265,7 @@ function isWebOrFullStackTopic(topic, ai) {
 function isJavaFullStackTopic(topic, ai = {}) {
   const text = `${String(topic || "")} ${String(ai?.title || "")} ${String(ai?.canonicalTopic || "")}`;
   return /(^|[^a-z])java($|[^a-z])/i.test(text) && !/javascript/i.test(text) &&
-    /full.?stack|web development|spring boot|java developer|enterprise web/i.test(text);
+    /ful{1,2}[\s-]?stack|web development|spring boot|java developer|enterprise web/i.test(text);
 }
 function buildJavaFullStackSkills() {
   const definitions = [
@@ -2427,7 +2427,9 @@ export async function generateAIRoadmap(input, options = {}) {
       generate: () => generateWithGemini(templateGenerationInput, activePrompt)
     });
     const personalizedTemplate = personalizeRoadmapTemplate(templateResult.roadmap, generationInput);
-    const ai = personalizedTemplate.roadmap;
+    // A cached template is only a starting point. Reassert the Java curriculum before
+    // building modules and before writing canonical topic metadata to the course.
+    const ai = buildJavaFullStackRoadmap(input.topic, input.level, normalizedIntentProfile) || personalizedTemplate.roadmap;
     const built = await buildCourse(ai, {
       ...personalizedTemplate.profile,
       knownSkills: personalizedTemplate.personalization.knownSkills || input.knownSkills || [],
@@ -2568,11 +2570,17 @@ export async function generateAIRoadmap(input, options = {}) {
 
     try {
       let fallback;
-      try {
-        fallback = await generateKnowledgeBaseCoursePlan({ topic: input.topic, level: input.level });
-      } catch (knowledgeBaseError) {
-        if (knowledgeBaseError?.status !== 404) throw knowledgeBaseError;
+      // Never let a broad JavaScript/web-development knowledge-base match replace
+      // a requested Java Full Stack curriculum when the primary AI build fails.
+      if (buildJavaFullStackRoadmap(input.topic, input.level, normalizedIntentProfile)) {
         fallback = buildTopicFallback(input.topic, input.level, input);
+      } else {
+        try {
+          fallback = await generateKnowledgeBaseCoursePlan({ topic: input.topic, level: input.level });
+        } catch (knowledgeBaseError) {
+          if (knowledgeBaseError?.status !== 404) throw knowledgeBaseError;
+          fallback = buildTopicFallback(input.topic, input.level, input);
+        }
       }
       fallback.sources = options.asyncBuild
         ? []

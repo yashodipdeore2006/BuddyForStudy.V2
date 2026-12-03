@@ -9,6 +9,7 @@ import { isValidObjectId } from "../utils/ids.js";
 import { canAccessCourse, getEntitlement, hasPaidCourseAccess } from "../services/subscriptionEntitlement.service.js";
 import { recoverMissingTutorialResources } from "../services/courseResourceRecovery.service.js";
 import { isCourseDomainId } from "../utils/courseTaxonomy.js";
+import { compactCourseLearningContent } from "../utils/learningContent.js";
 
 const courseSchema = z.object({
   title: z.string().trim().min(2),
@@ -223,7 +224,7 @@ function sanitizeLearningLesson(lesson) {
 }
 
 function sanitizeLearningCourse(course) {
-  const value = course?.toObject ? course.toObject() : course;
+  const value = compactCourseLearningContent(course);
   return {
     ...value,
     modules: (value.modules || []).map((module) => ({

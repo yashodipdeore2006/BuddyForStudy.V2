@@ -6,22 +6,47 @@ function plainOption(option) {
   return option && typeof option.toObject === "function" ? option.toObject() : (option || {});
 }
 
-// Validate persisted as well as newly generated questions before they are shown
-// to learners. Old quiz-bank records must not bypass the concise MCQ contract.
+function isCompactQuestionText(value) {
+  const text = String(value || "").trim();
+  return Boolean(text) && text.length <= 160 && !/[\r\n]/.test(text) &&
+    text.split(/\s+/).filter(Boolean).length <= 20 && (text.match(/[.!?]/g) || []).length <= 1;
+}
+
+function isCompactOptionText(value) {
+  const text = String(value || "").trim();
+  return Boolean(text) && text.length <= 100 && !/[\r\n]/.test(text) &&
+    text.split(/\s+/).filter(Boolean).length <= 12 && (text.match(/[.!?]/g) || []).length <= 1;
+}
+
+function isCompactExplanation(value) {
+  const text = String(value || "").trim();
+  return text.length <= 240 && text.split(/\s+/).filter(Boolean).length <= 35 &&
+    !/[\r\n]/.test(text) && (text.match(/[.!?]/g) || []).length <= 2;
+}
+
+function isValidPublicQuizQuestion(rawQuestion) {
+  const question = plainQuestion(rawQuestion);
+  const options = Array.isArray(question.options) ? question.options.map(plainOption) : [];
+  return isCompactQuestionText(question.question) &&
+    options.length >= 2 && options.length <= 4 &&
+    options.every((option) => isCompactOptionText(option.text)) &&
+    isCompactExplanation(question.explanation || "");
+}
+
+// New shared question-bank records must satisfy the full four-option MCQ contract.
 export function isConciseQuizQuestion(rawQuestion) {
   const question = plainQuestion(rawQuestion);
   const questionText = String(question.question || "").trim();
-  if (!question.id || !questionText || questionText.length > 360 || /[\r\n]/.test(questionText) || questionText.split(/\s+/).filter(Boolean).length > 25) return false;
+  if (!question.id || !isCompactQuestionText(questionText)) return false;
   const options = Array.isArray(question.options) ? question.options.map(plainOption) : [];
   if (options.length !== 4) return false;
   const optionIds = options.map((option) => String(option.id || "").trim());
   const optionTexts = options.map((option) => String(option.text || "").trim());
   const normalizedTexts = optionTexts.map((value) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
-  if (optionIds.some((value) => !value) || optionTexts.some((value) => !value || value.length > 120 || /[\r\n]/.test(value) || value.split(/\s+/).filter(Boolean).length > 14 || (value.match(/[.!?]/g) || []).length > 1)) return false;
+  if (optionIds.some((value) => !value) || optionTexts.some((value) => !isCompactOptionText(value))) return false;
   if (new Set(optionIds).size !== 4 || new Set(normalizedTexts).size !== 4) return false;
   if (!optionIds.includes(String(question.correctOptionId || ""))) return false;
-  const explanation = String(question.explanation || "");
-  return explanation.length <= 600 && !/[\r\n]/.test(explanation);
+  return isCompactExplanation(question.explanation);
 }
 
 export function toPublicQuizQuestion(question) {
@@ -39,15 +64,18 @@ export function toPublicQuizQuestion(question) {
 
 export function toPublicQuiz(quiz) {
   const value = quiz && typeof quiz.toObject === "function" ? quiz.toObject() : (quiz || {});
+  const questions = (Array.isArray(value.questions) ? value.questions : [])
+    .filter(isValidPublicQuizQuestion)
+    .map(toPublicQuizQuestion);
   return {
     ...(value.scope ? { scope: value.scope } : {}),
-    ...(value.title ? { title: String(value.title) } : {}),
-    ...(value.instructions ? { instructions: String(value.instructions) } : {}),
-    questionCount: Number(value.questionCount ?? value.questions?.length ?? 0),
+    ...(value.title ? { title: String(value.title).slice(0, 100) } : {}),
+    ...(value.instructions ? { instructions: String(value.instructions).replace(/\s+/g, " ").trim().slice(0, 145) } : {}),
+    questionCount: questions.length,
     passingScore: Number(value.passingScore ?? 70),
-    ...(value.focusTopics ? { focusTopics: value.focusTopics } : {}),
+    ...(Array.isArray(value.focusTopics) ? { focusTopics: value.focusTopics.filter(isCompactOptionText).slice(0, 12) } : {}),
     ...(value.generatedAt ? { generatedAt: value.generatedAt } : {}),
-    questions: (Array.isArray(value.questions) ? value.questions : []).map(toPublicQuizQuestion)
+    questions
   };
 }
 

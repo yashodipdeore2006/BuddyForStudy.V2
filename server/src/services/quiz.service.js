@@ -16,19 +16,37 @@ function parseJson(raw) {
   }
 }
 
+function isConciseOption(value) {
+  const text = String(value || "").trim();
+  if (!text || text.length > 120 || text.includes("\\n") || text.includes("\\r")) return false;
+  if (text.split(" ").filter(Boolean).length > 14) return false;
+  return (text.match(/[.!?]/g) || []).length <= 1;
+}
+
 function validateQuiz(value) {
   if (!value || !Array.isArray(value.questions) || value.questions.length < 3 || value.questions.length > 5) {
     throw Object.assign(new Error("Gemini returned an invalid quiz"), { status: 502 });
   }
   const questions = value.questions.map((question, index) => {
-    if (!question?.question || !Array.isArray(question.options) || question.options.length !== 4) {
-      throw Object.assign(new Error("Gemini returned an invalid quiz question at index " + index), { status: 502 });
+    const questionText = String(question?.question || "").trim();
+    if (!questionText || questionText.length > 360 || questionText.includes("\\n") || questionText.includes("\\r") ||
+        questionText.split(" ").filter(Boolean).length > 45 || !Array.isArray(question.options) || question.options.length !== 4 ||
+        !question.options.every(isConciseOption)) {
+      throw Object.assign(new Error("Gemini returned an invalid or non-concise quiz question at index " + index), { status: 502 });
+    }
+    const normalizedOptions = question.options.map((option) => String(option).trim().toLowerCase().replace(/[^a-z0-9]+/g, " "));
+    if (new Set(normalizedOptions).size !== 4) {
+      throw Object.assign(new Error("Gemini returned duplicate quiz options at question " + (index + 1)), { status: 502 });
     }
     const answer = Number(question.answer);
     if (!Number.isInteger(answer) || answer < 0 || answer > 3) {
       throw Object.assign(new Error("Gemini returned an invalid answer index at question " + (index + 1)), { status: 502 });
     }
-    return { question: String(question.question), options: question.options.map((option) => String(option)), answer, explanation: String(question.explanation || "") };
+    const explanation = String(question.explanation || "");
+    if (explanation.length > 600 || explanation.includes("\\n") || explanation.includes("\\r")) {
+      throw Object.assign(new Error("Gemini returned an invalid explanation at question " + (index + 1)), { status: 502 });
+    }
+    return { question: questionText, options: question.options.map((option) => String(option).trim()), answer, explanation };
   });
   return { title: String(value.title || "Module Quiz"), questions };
 }
@@ -59,6 +77,8 @@ export async function generateModuleQuiz({ module, courseTitle, level = "Beginne
     "Do not test topics that are not present in the module.",
     "Questions should test understanding, not trivia.",
     "Each question must have exactly four plausible options and exactly one correct answer.",
+    "Each option must be a concise answer choice of at most 14 words and 120 characters. Never use a paragraph, definition, explanation, or multi-sentence option.",
+    "Each question must be at most 45 words; each explanation must be at most 600 characters.",
     "The answer field must be the zero-based option index.",
     "Return ONLY valid JSON.",
     "",
@@ -93,3 +113,8 @@ export async function generateModuleQuiz({ module, courseTitle, level = "Beginne
   }
   throw lastError;
 }
+
+export const __quizServiceTestHooks = Object.freeze({
+  isConciseOption,
+  validateQuiz
+});

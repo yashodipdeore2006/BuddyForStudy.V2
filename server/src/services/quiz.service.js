@@ -30,7 +30,7 @@ function validateQuiz(value) {
   const questions = value.questions.map((question, index) => {
     const questionText = String(question?.question || "").trim();
     if (!questionText || questionText.length > 360 || questionText.includes(String.fromCharCode(10)) || questionText.includes(String.fromCharCode(13)) ||
-        questionText.split(" ").filter(Boolean).length > 45 || !Array.isArray(question.options) || question.options.length !== 4 ||
+        questionText.split(/\s+/).filter(Boolean).length > 25 || !Array.isArray(question.options) || question.options.length !== 4 ||
         !question.options.every(isConciseOption)) {
       throw Object.assign(new Error("Gemini returned an invalid or non-concise quiz question at index " + index), { status: 502 });
     }
@@ -99,7 +99,7 @@ export async function generateModuleQuiz({ module, courseTitle, level = "Beginne
     "Questions should test understanding, not trivia.",
     "Each question must have exactly four plausible options and exactly one correct answer.",
     "Each option must be a concise answer choice of at most 14 words and 120 characters. Never use a paragraph, definition, explanation, or multi-sentence option.",
-    "Each question must be at most 45 words; each explanation must be at most 600 characters.",
+    "Each question must be at most 25 words; each explanation must be at most 600 characters.",
     "The answer field must be the zero-based option index.",
     "Return ONLY valid JSON.",
     "",

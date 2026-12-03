@@ -99,6 +99,45 @@ test("Java Full Stack requests select the Java-specific playbook ahead of generi
   assert.ok(prompt.includes("Never include unrelated school subjects"));
 });
 
+test("buildCourse replaces a stale off-topic cached Java Full Stack template before creating lessons", async () => {
+  const staleTemplate = {
+    canonicalTopic: "Java Full Stack web development",
+    title: "Chemistry and Biology Complete Course",
+    description: "Unrelated school science modules.",
+    careerOutcome: "Learn chemistry and biology.",
+    category: "Science",
+    learningOutcomes: ["Study unrelated science topics."],
+    skills: [
+      { id: "chemistry", name: "Chemistry", category: "Science", importance: "High", prerequisites: [], topics: ["atoms", "chemical reactions"], searchQueries: ["Chemistry full course"], courseDuration: { minMinutes: 60, targetMinutes: 120, maxMinutes: 180 }, practiceProject: "", projectPlacement: "none", projectPlan: {}, quizPolicy: { lessonQuestionCount: 3, moduleQuestionCount: 0, passingScore: 70 } },
+      { id: "biology", name: "Biology", category: "Science", importance: "High", prerequisites: [], topics: ["cells", "genetics"], searchQueries: ["Biology full course"], courseDuration: { minMinutes: 60, targetMinutes: 120, maxMinutes: 180 }, practiceProject: "", projectPlacement: "none", projectPlan: {}, quizPolicy: { lessonQuestionCount: 3, moduleQuestionCount: 0, passingScore: 70 } }
+    ],
+    capstoneProjects: []
+  };
+  const resolver = async (name, options = {}) => ({
+    id: String(options.aliases?.[0] || name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""),
+    name, aliases: options.aliases || [], domain: options.domain || "general"
+  });
+  const result = await buildCourse(staleTemplate, {
+    topic: "Java Full Stack web development",
+    level: "Beginner",
+    goals: ["Become a Java full stack developer"],
+    knownSkills: [],
+    studyTimeMinutesPerDay: 60,
+    domain: "software_web",
+    language: "en",
+    intentProfile: { topic: "Java Full Stack web development", goal: "job_ready", language: "en", preferences: { courseDepth: "complete" } }
+  }, { resolveSkill: resolver, logger: { info() {} } });
+
+  assert.match(result.course.title, /Java Full Stack/i);
+  assert.equal(result.course.category, "Web Development");
+  const serialized = JSON.stringify(result.course).toLowerCase();
+  assert.doesNotMatch(serialized, /chemistry|biology/);
+  assert.match(serialized, /spring boot/);
+  assert.match(serialized, /jpa|hibernate|jdbc/);
+  assert.ok(result.course.modules.some((module) => module.title === "Spring Framework and Spring Boot"));
+  assert.ok(result.course.modules.some((module) => module.title === "Spring Security and Application Security"));
+});
+
 test("software final prompt includes moved web/full-stack/MERN paragraphs verbatim", () => {
   const basePrompt = "Create a realistic prerequisite-ordered learning curriculum for the learner.";
   const prompt = composeRoadmapPrompt({ basePrompt, topic: "MERN stack", skills: [{ id: "javascript", name: "JavaScript", domain: "software_web" }] });

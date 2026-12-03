@@ -61,6 +61,10 @@ test("saved roadmap module quizzes are reusable only while their MCQ options rem
     ]
   };
   assert.equal(isValidStoredModuleQuiz(valid), true);
+  assert.equal(isValidStoredModuleQuiz({
+    title: "Older HTTP quiz",
+    questions: [{ question: "Which protocol powers web APIs?", options: ["HTTP", "CSV"], answer: 0, explanation: "HTTP is used for web APIs." }]
+  }), true, "concise older saved quizzes remain usable even if they contain fewer than four choices");
   const stale = structuredClone(valid);
   stale.questions[0].options[0] = "This is a full paragraph with a detailed explanation and multiple steps, not a concise answer option.";
   assert.equal(isValidStoredModuleQuiz(stale), false);

@@ -423,7 +423,7 @@ function buildJavaFullStackRoadmap(topic, level = "Beginner", intentProfile = {}
   const courseDepth = ["short", "medium", "complete"].includes(String(intentProfile?.preferences?.courseDepth || ""))
     ? String(intentProfile.preferences.courseDepth)
     : "complete";
-  const skills = buildJavaFullStackSkills();
+  const skills = applyCourseDepthPlan(buildJavaFullStackSkills(), courseDepth);
   const capstone = {
     title: "Java Full Stack Learning Management Platform",
     scenario: "Build and deploy a production-style web application with a Spring Boot backend, relational database, responsive frontend and secure learner/admin workflows.",
@@ -1745,7 +1745,7 @@ function isConciseQuizOptionText(value) {
 function isValidQuizQuestion(item) {
   if (!item || !String(item.id || "").trim()) return false;
   const question = String(item.question || "").trim();
-  if (!question || question.length > 360 || question.includes("\n") || question.includes("\r") || question.split(" ").filter(Boolean).length > 45) return false;
+  if (!question || question.length > 360 || question.includes("\n") || question.includes("\r") || question.split(/\s+/).filter(Boolean).length > 25) return false;
   if (!Array.isArray(item.options) || item.options.length !== 4) return false;
   if (!item.options.every((option) => String(option?.id || "").trim() && isConciseQuizOptionText(option?.text))) return false;
   const optionIds = item.options.map((option) => String(option.id));
@@ -1922,7 +1922,7 @@ export async function generateCourseQuiz({ courseId, lessonId, userId = null, pr
     "Use four plausible options and exactly one correct option.",
     "Every option is a short answer choice, not a paragraph: maximum 14 words and 120 characters, preferably a phrase or one short sentence.",
     "Never put definitions, explanations, multi-step instructions, or multiple sentences inside an option.",
-    "Keep each question concise (maximum 45 words) and each explanation concise (maximum 600 characters).",
+    "Keep each question concise (maximum 25 words) and each explanation concise (maximum 600 characters).",
     "Do not ask about information that is not supported by the supplied learning context or established programming knowledge.",
     "Avoid trick wording. Prefer applied understanding, debugging, architecture, syntax, trade-offs, or concept selection where appropriate.",
     "Return concise explanations for the correct answer.",

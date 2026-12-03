@@ -11,7 +11,7 @@ function plainOption(option) {
 export function isConciseQuizQuestion(rawQuestion) {
   const question = plainQuestion(rawQuestion);
   const questionText = String(question.question || "").trim();
-  if (!question.id || !questionText || questionText.length > 360 || /[\r\n]/.test(questionText) || questionText.split(/\s+/).filter(Boolean).length > 45) return false;
+  if (!question.id || !questionText || questionText.length > 360 || /[\r\n]/.test(questionText) || questionText.split(/\s+/).filter(Boolean).length > 25) return false;
   const options = Array.isArray(question.options) ? question.options.map(plainOption) : [];
   if (options.length !== 4) return false;
   const optionIds = options.map((option) => String(option.id || "").trim());

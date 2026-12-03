@@ -52,12 +52,24 @@ function validateQuiz(value) {
 }
 
 export function isValidStoredModuleQuiz(value) {
-  try {
-    validateQuiz(value);
-    return true;
-  } catch {
-    return false;
-  }
+  const questions = Array.isArray(value?.questions) ? value.questions : [];
+  if (!questions.length || questions.length > 15) return false;
+  return questions.every((question) => {
+    const questionText = String(question?.question || "").trim();
+    const options = Array.isArray(question?.options) ? question.options.map((option) => String(option || "").trim()) : [];
+    const normalizedOptions = options.map((option) => option.toLowerCase().replace(/[^a-z0-9]+/g, " "));
+    const answer = Number(question?.answer);
+    const explanation = String(question?.explanation || "");
+    return Boolean(questionText) &&
+      questionText.length <= 360 &&
+      !/[\r\n]/.test(questionText) &&
+      questionText.split(/\s+/).filter(Boolean).length <= 25 &&
+      options.length >= 2 && options.length <= 4 &&
+      options.every(isConciseOption) &&
+      new Set(normalizedOptions).size === options.length &&
+      Number.isInteger(answer) && answer >= 0 && answer < options.length &&
+      explanation.length <= 600 && !/[\r\n]/.test(explanation);
+  });
 }
 
 export async function generateModuleQuiz({ module, courseTitle, level = "Beginner" }) {

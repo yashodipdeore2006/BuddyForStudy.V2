@@ -477,6 +477,23 @@ export default function Courses() {
   const aiDialogRef = useRef<HTMLElement | null>(null);
   const aiLoadingRef = useRef(false);
   const [aiTopic, setAiTopic] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("build") !== "1") return;
+
+    const requestedTopic = params.get("topic")?.trim();
+    if (requestedTopic) setAiTopic(requestedTopic);
+    setAiOpen(true);
+
+    params.delete("build");
+    params.delete("topic");
+    const remainingSearch = params.toString();
+    navigate(
+      { pathname: location.pathname, search: remainingSearch ? "?" + remainingSearch : "" },
+      { replace: true, state: location.state }
+    );
+  }, [location.pathname, location.search, location.state, navigate]);
   const [intentLoading, setIntentLoading] = useState(false);
   const [intentResult, setIntentResult] = useState<IntentParse | null>(null);
   const [intentAnswers, setIntentAnswers] = useState<Record<string, string>>({});

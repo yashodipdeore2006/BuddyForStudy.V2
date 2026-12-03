@@ -72,7 +72,7 @@ test("build writes route-specific crawler-readable HTML and index files", async 
     assert.ok(aboutHtml.includes('name="google-site-verification" content="YUDG8DYjMkIs8FZVIStx7gHVytPwvvtujxRccUGklXc"'));
 
     const homepageHtml = await readFile(join(outputDirectory, "index.html"), "utf8");
-    assert.ok(homepageHtml.includes("<title>AI-Powered Career Learning Platform | BuddyForStudy</title>"));
+    assert.ok(homepageHtml.includes("<title>Free Personalized Learning Roadmaps & Courses | BuddyForStudy</title>"));
     const schemaMarker = '<script type="application/ld+json">';
     const schemaStart = homepageHtml.indexOf(schemaMarker);
     const schemaEnd = homepageHtml.indexOf("</script>", schemaStart);

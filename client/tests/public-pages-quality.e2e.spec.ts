@@ -7,7 +7,7 @@ function escapeHtmlAttributeText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 const publicPages = [
-  { name: "Homepage", path: "/", title: "AI-Powered Career Learning Platform | BuddyForStudy", description: "BuddyForStudy is an AI-powered career learning platform. Explore career paths, follow structured skill roadmaps, discover curated courses and learning resources, and track your learning progress." },
+  { name: "Homepage", path: "/", title: "Free Personalized Learning Roadmaps & Courses | BuddyForStudy", description: "Stop collecting tutorials. Build a personalized learning roadmap with structured stages, curated long-form YouTube courses and timestamped notes. Free to start with BuddyForStudy." },
   { name: "About", path: "/about", title: "About BuddyForStudy | AI-Powered Career Learning", description: "career exploration, structured skill roadmaps, curated courses, and learning progress" },
   { name: "Contact", path: "/contact", title: "Contact BuddyForStudy | Support & Help", description: "official support information published on our website" },
   { name: "Help Centre", path: "/faq", title: "BuddyForStudy Help Centre | FAQs", description: "career roadmaps, curated courses, learning progress, plans, payments" },

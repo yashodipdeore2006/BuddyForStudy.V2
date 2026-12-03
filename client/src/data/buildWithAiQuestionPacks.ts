@@ -166,10 +166,26 @@ export function getSkillChecklist(topic: string): string[] {
     "Python Automation and Practical Applications"
   ];
   if (/c\+\+/.test(normalized)) return ["C++"];
+  // Match Java before generic "full-stack" wording. Java Full Stack uses the
+  // Java/Spring backend ecosystem, not the default JavaScript/MERN checklist.
+  if (/\bjava\b/.test(normalized) && !/javascript/.test(normalized)) return [
+    "Java Programming Fundamentals",
+    "Object-Oriented Programming in Java",
+    "Java Collections, Generics and Streams",
+    "Data Structures and Algorithms with Java",
+    "Git & GitHub Workflow",
+    "SQL and Relational Database Design",
+    "JDBC, JPA and Hibernate",
+    "Spring Framework and Spring Boot",
+    "REST API Design and Documentation",
+    "Frontend Web Foundations",
+    "Spring Security and Application Security",
+    "Testing, Debugging & Quality",
+    "Deployment, Security & Production"
+  ];
   if (/javascript|mern|react|node|express|web development|full.?stack/.test(normalized)) {
     return ["HTML", "CSS", "JavaScript", "React", "Node.js", "Express.js", "MongoDB", "Git & GitHub"];
   }
-  if (/java\b/.test(normalized)) return ["Java programming fundamentals", "Object-oriented programming", "Collections and generics", "Exception handling", "JDBC and databases", "Spring Boot"];
   if (/programming|mobile app|backend|frontend/.test(normalized)) return ["Programming fundamentals", "Object-oriented programming", "Data structures", "API development", "Database fundamentals", "Git and version control"];
   if (/ai|llm|nlp|data analytics|data science|machine learning|artificial intelligence|power bi|sql|statistics/.test(normalized)) return ["Spreadsheets and formulas", "SQL queries", "Statistics basics", "Python for data", "Data visualization", "Power BI or Tableau", "Machine learning basics"];
   if (/digital marketing|seo|marketing|social media|advertising|copywriting/.test(normalized)) return ["Marketing fundamentals", "SEO basics", "Social media management", "Paid advertising", "Email campaigns", "Analytics and reporting", "Content strategy"];

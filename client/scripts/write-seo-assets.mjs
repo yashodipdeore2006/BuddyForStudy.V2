@@ -16,7 +16,7 @@ export const PUBLIC_SEO_ROUTES = Object.freeze([
   {
     path: "/contact",
     title: "Contact BuddyForStudy | Support & Help",
-    description: "Contact BuddyForStudy for help with your account, course access, or learning experience. Find the official support information published on our website.",
+    description: "Get help with your BuddyForStudy learning roadmap, account, course access or technical issue. Suggest a long-form YouTube course, share product feedback, or discuss an educator and partner collaboration.",
   },
   {
     path: "/faq",

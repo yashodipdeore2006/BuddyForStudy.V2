@@ -33,7 +33,7 @@ import healthRoutes from "./routes/health.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import savedCourseRoutes from "./routes/savedCourse.routes.js";
 import legalRoutes from "./routes/legal.routes.js";
-import publicSettingsRoutes from "./routes/publicSettings.routes.js";
+import publicSettingsRoutes from "./routes/publicSettings.routes.js";\nimport contactRoutes from "./routes/contact.routes.js";
 import consentRoutes from "./routes/consent.routes.js";
 import adminPricingRoutes from "./routes/adminPricing.routes.js";
 import adminTrialsRoutes from "./routes/adminTrials.routes.js";
@@ -91,7 +91,7 @@ app.use(rateLimit({
   message: { success: false, message: "Too many requests from this connection. Please wait a few minutes and try again." }
 }));
 
-app.use("/api/public", publicSettingsRoutes);
+app.use("/api/public", publicSettingsRoutes);\napp.use("/api/public/contact", contactRoutes);
 app.use("/api/consent", consentRoutes);
 app.get("/api/auth/google/config", googleConfig);
 app.use("/api/auth", authLimiter, authRoutes);

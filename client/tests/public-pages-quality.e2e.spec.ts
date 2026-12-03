@@ -88,7 +88,7 @@ test("Contact intent routing reveals the matching fields and submits a real form
   await page.getByLabel("Subject").fill("Java Full Stack playlist suggestion");
   await page.getByLabel("Technology or learning track").fill("Java Full Stack");
   await page.getByLabel("YouTube course or playlist URL").fill("https://www.youtube.com/playlist?list=PLexample");
-  await page.getByLabel("Message").fill("Please consider adding this structured Java Full Stack course to the learning catalogue.");
+  await page.getByRole("textbox", { name: "Message" }).fill("Please consider adding this structured Java Full Stack course to the learning catalogue.");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("status")).toContainText("Your message has been sent.");
 });

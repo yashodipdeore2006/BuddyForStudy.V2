@@ -651,13 +651,19 @@ export default function Contact() {
                     <strong>{settings.contact.businessHours}</strong>
                   </div>
                 )}
+                {settings.contact.officeAddress && (
+                  <div className="bfs-contact-side-detail">
+                    <span>Office address</span>
+                    <strong>{settings.contact.officeAddress}</strong>
+                  </div>
+                )}
               </section>
 
               <section className="bfs-contact-self-help" aria-labelledby="contact-self-help-title">
                 <span className="bfs-contact-eyebrow">Before you reach out</span>
                 <h3 id="contact-self-help-title">You may find your answer faster.</h3>
                 <p>Explore the learning tools and help articles already available on BuddyForStudy.</p>
-                <Link to={routes.buildPath()}>
+                <Link to={routes.buildPath()} aria-label="Build a learning roadmap">
                   Build a learning roadmap <ArrowRight size={15} aria-hidden="true" />
                 </Link>
                 <Link to={routes.faq()}>

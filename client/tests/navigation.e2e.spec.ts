@@ -1012,13 +1012,14 @@ test.describe("canonical learner navigation", () => {
 
     for (const path of ["/", "/home"]) {
       await page.goto(baseURL + path);
-      await expect(page.getByRole("heading", { name: "Find your career path. Build skills with a clear learning roadmap." })).toBeVisible();
+      await expect(page.getByRole("heading", {
+        name: /Still confused about what to learn next\? Stop collecting tutorials\. Start building skills\./,
+      })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "What do you want to learn?" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Build my free roadmap" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Explore courses", exact: true }).first()).toHaveAttribute("href", "/explore");
-      await expect(page.getByRole("link", { name: "Create a free account", exact: true })).toHaveAttribute("href", "/register");
-      await expect(page.getByRole("link", { name: "Pricing", exact: true }).first()).toHaveAttribute("href", "/pricing");
-      await expect(page.getByRole("link", { name: "How it works", exact: true }).first()).toHaveAttribute("href", "/#how-it-works");
-      await expect(page.getByRole("heading", { name: "A simple way to keep moving." })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toHaveAttribute("href", "/login");
+      await expect(page.locator("#how-it-works")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "A learning path that starts with you." })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Your learning at a glance" })).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Badges" })).toHaveCount(0);
     }
@@ -2350,13 +2351,13 @@ test.describe("public platform pages and footer", () => {
   test("public pages render the marketing footer and their main content", async ({ page }) => {
     const pages = [
       { path: "/about", heading: "Make your next learning step feel clear.", canonical: "https://buddyforstudy.example/about" },
-      { path: "/contact", heading: "We want your learning experience to work for you.", canonical: "https://buddyforstudy.example/contact" },
+      { path: "/contact", heading: "We’re here to help you keep learning.", canonical: "https://buddyforstudy.example/contact" },
       { path: "/faq", heading: "Frequently asked questions", canonical: "https://buddyforstudy.example/faq" },
     ];
 
     for (const item of pages) {
       await page.goto(baseURL + item.path);
-      await expect(page.locator("main.bfs-public-page")).toBeVisible();
+      await expect(page.locator("main").first()).toBeVisible();
       await expect(page.getByRole("heading", { name: item.heading })).toBeVisible();
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", item.canonical);
       await expect(page.locator("footer.bfs-marketing-footer")).toBeVisible();

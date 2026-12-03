@@ -156,7 +156,7 @@ test("quiz validator rejects duplicate answer options and multi-paragraph questi
   assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion(base), false);
   assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion({
     ...base,
-    question: "Which keyword declares inheritance?\\nChoose the best option.",
+    question: "Which keyword declares inheritance?" + String.fromCharCode(10) + "Choose the best option.",
     options: [
       { id: "a", text: "extends" },
       { id: "b", text: "implements" },

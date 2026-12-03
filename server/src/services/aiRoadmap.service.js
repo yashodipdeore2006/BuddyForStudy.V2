@@ -423,7 +423,7 @@ function buildJavaFullStackRoadmap(topic, level = "Beginner", intentProfile = {}
   const courseDepth = ["short", "medium", "complete"].includes(String(intentProfile?.preferences?.courseDepth || ""))
     ? String(intentProfile.preferences.courseDepth)
     : "complete";
-  const skills = applyCourseDepthPlan(buildJavaFullStackSkills(), courseDepth);
+  const skills = buildJavaFullStackSkills();
   const capstone = {
     title: "Java Full Stack Learning Management Platform",
     scenario: "Build and deploy a production-style web application with a Spring Boot backend, relational database, responsive frontend and secure learner/admin workflows.",
@@ -1737,16 +1737,15 @@ function getQuizContext(module, lesson, practiceOnly = false) {
 
 function isConciseQuizOptionText(value) {
   const text = String(value || "").trim();
-  if (!text || text.length > 120 || /[\\r\\n]/.test(text)) return false;
-  if (text.split(/\\s+/).length > 14) return false;
-  const sentenceEnds = text.match(/[.!?](?:["')\\]]*)?(?:\\s|$)/g) || [];
-  return sentenceEnds.length <= 1;
+  if (!text || text.length > 120 || text.includes("\n") || text.includes("\r")) return false;
+  if (text.split(" ").filter(Boolean).length > 14) return false;
+  return (text.match(/[.!?]/g) || []).length <= 1;
 }
 
 function isValidQuizQuestion(item) {
   if (!item || !String(item.id || "").trim()) return false;
   const question = String(item.question || "").trim();
-  if (!question || question.length > 360 || /[\\r\\n]/.test(question) || question.split(/\\s+/).length > 45) return false;
+  if (!question || question.length > 360 || question.includes("\n") || question.includes("\r") || question.split(" ").filter(Boolean).length > 45) return false;
   if (!Array.isArray(item.options) || item.options.length !== 4) return false;
   if (!item.options.every((option) => String(option?.id || "").trim() && isConciseQuizOptionText(option?.text))) return false;
   const optionIds = item.options.map((option) => String(option.id));
@@ -1754,7 +1753,7 @@ function isValidQuizQuestion(item) {
   if (new Set(optionIds).size !== 4 || new Set(optionTexts).size !== 4) return false;
   if (!optionIds.includes(String(item.correctOptionId || ""))) return false;
   const explanation = String(item.explanation || "");
-  return explanation.length <= 600 && !/[\\r\\n]/.test(explanation);
+  return explanation.length <= 600 && !explanation.includes("\n") && !explanation.includes("\r");
 }
 
 function validateQuizQuestions(questions, expectedCount) {

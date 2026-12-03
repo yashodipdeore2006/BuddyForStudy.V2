@@ -156,15 +156,31 @@ export default function Contact() {
   }
 
   function selectIntent(nextIntent: ContactIntent) {
+    if (nextIntent === intent) return;
+
     setIntent(nextIntent);
     setForm((current) => ({
       ...current,
       topic: INTENT_TOPICS[nextIntent],
       issueType: nextIntent === "feedback_bug"
         ? "technical_bug"
-        : nextIntent === "learning_support" && current.issueType === "product_feedback"
-          ? "other"
-          : current.issueType,
+        : nextIntent === "learning_support"
+          ? "account_access"
+          : "",
+      // Clear fields belonging to the previous request type so hidden values
+      // are not accidentally included when a visitor changes their intent.
+      courseUrl: "",
+      track: "",
+      experienceLevel: INITIAL_FORM.experienceLevel,
+      collaborationType: INITIAL_FORM.collaborationType,
+      organizationName: "",
+      organizationWebsite: "",
+      portfolioUrl: "",
+      pageUrl: "",
+      reproductionSteps: "",
+      expectedBehavior: "",
+      actualBehavior: "",
+      deviceInfo: "",
     }));
     setFeedback(null);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

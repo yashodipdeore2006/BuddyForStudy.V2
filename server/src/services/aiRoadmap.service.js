@@ -1781,20 +1781,24 @@ function buildTemplateQuizQuestions({ module, lesson, courseTitle, requestedCoun
   const uniqueTopics = [...new Set(topics)].slice(0, requestedCount);
   while (uniqueTopics.length < requestedCount) uniqueTopics.push(`Core concept ${uniqueTopics.length + 1} in ${lesson?.title || module?.title || courseTitle}`);
   return uniqueTopics.map((rawTopic, index) => {
-    const topic = String(rawTopic).split("\\r").join(" ").split("\\n").join(" ").trim().slice(0, 96);
+    const topic = String(rawTopic)
+      .split(String.fromCharCode(13)).join(" ")
+      .split(String.fromCharCode(10)).join(" ")
+      .trim()
+      .slice(0, 96);
     return {
-    id: `template-q-${index + 1}`,
-    topic,
-    question: `Which action best applies ${topic}?`,
-    options: [
-      { id: "option-1", text: `Apply ${topic.slice(0, 55)} and verify the result.` },
-      { id: "option-2", text: "Skip the requirement and assume success." },
-      { id: "option-3", text: "Use an unrelated method without testing." },
-      { id: "option-4", text: "Ignore the stated learning objective." }
-    ],
-    correctOptionId: "option-1",
-    explanation: "The best answer applies the lesson concept and verifies its outcome."
-  };
+      id: `template-q-${index + 1}`,
+      topic,
+      question: `Which action best applies ${topic}?`,
+      options: [
+        { id: "option-1", text: "Apply the lesson concept and verify the result." },
+        { id: "option-2", text: "Skip the requirement and assume success." },
+        { id: "option-3", text: "Use an unrelated method without testing." },
+        { id: "option-4", text: "Ignore the stated learning objective." }
+      ],
+      correctOptionId: "option-1",
+      explanation: "The best answer applies the lesson concept and verifies its outcome."
+    };
   });
 }
 

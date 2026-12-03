@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gradeQuizSubmission, toPublicQuiz, toPublicQuizQuestion } from "../src/utils/quizSecurity.js";
+import { gradeQuizSubmission, isConciseQuizQuestion, toPublicQuiz, toPublicQuizQuestion } from "../src/utils/quizSecurity.js";
 
 const questions = [
   {
@@ -58,4 +58,30 @@ test("all quiz questions require a real selected option before grading", async (
   assert.deepEqual(normalizeQuizAnswers(questions, { "bank-q1": "b", "bank-q2": "a" }, "bank-"), {
     valid: true, answers: { q1: "b", q2: "a" }
   });
+});
+
+
+test("persisted course MCQs must have four short, distinct answer choices", () => {
+  const valid = {
+    id: "java-q1",
+    question: "Which keyword declares a Java class?",
+    options: [
+      { id: "a", text: "class" },
+      { id: "b", text: "interface" },
+      { id: "c", text: "record" },
+      { id: "d", text: "enum" }
+    ],
+    correctOptionId: "a",
+    explanation: "The class keyword declares a Java class."
+  };
+  assert.equal(isConciseQuizQuestion(valid), true);
+  const paragraph = {
+    ...valid,
+    options: [
+      { id: "a", text: "This answer is a long paragraph explaining several steps and concepts that should belong in the explanation field instead." },
+      ...valid.options.slice(1)
+    ]
+  };
+  assert.equal(isConciseQuizQuestion(paragraph), false);
+  assert.equal(isConciseQuizQuestion({ ...valid, options: valid.options.slice(0, 3) }), false);
 });

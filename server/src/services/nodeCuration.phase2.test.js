@@ -307,3 +307,39 @@ test("an unsuccessful non-quota curation result is not cached and can be searche
     setSelector(null);
   }
 });
+
+
+test("Java Full Stack resource curation rejects school-science and TypeScript-only results", async () => {
+  cacheRows.clear();
+  const skill = {
+    id: "java-programming-fundamentals",
+    canonicalSkillId: "java-programming-fundamentals",
+    name: "Java Programming Fundamentals",
+    topics: ["Java syntax", "classes and objects"],
+    searchQueries: ["Java programming fundamentals complete course"]
+  };
+  assert.equal(hooks.isJavaFullStackTopic("Java ful stack web development"), true);
+  assert.equal(hooks.isJavaFullStackResourceRelevant({ title: "Chemistry Complete Course" }, skill), false);
+  assert.equal(hooks.isJavaFullStackResourceRelevant({ title: "TypeScript Full Course" }, skill), false);
+  assert.equal(hooks.isJavaFullStackResourceRelevant({ title: "Java Programming Fundamentals" }, skill), true);
+
+  setSelector(async () => ({
+    resources: [
+      { id: "video:biology", videoId: "biology-video", title: "Biology Complete Course", description: "High school biology lessons", durationSeconds: 3600, finalScore: 99 },
+      { id: "video:typescript", videoId: "typescript-video", title: "TypeScript Full Course", description: "TypeScript for web developers", durationSeconds: 3600, finalScore: 98 },
+      { id: "video:java", videoId: "java-course-video", title: "Java Programming Fundamentals Full Course", description: "Java syntax, classes, objects and methods", durationSeconds: 3600, finalScore: 90 }
+    ],
+    meta: { searchCalls: 1, quotaUnits: 100 }
+  }));
+  try {
+    const result = await curateForNode({
+      skill,
+      profile: { topic: "Java Full Stack web development", level: "Beginner", language: "en" },
+      durationPolicy: { minMinutes: 30, targetMinutes: 60, maxMinutes: 120 }
+    });
+    assert.equal(result.best?.videoId, "java-course-video");
+    assert.deepEqual(result.alternatives, []);
+  } finally {
+    setSelector(null);
+  }
+});

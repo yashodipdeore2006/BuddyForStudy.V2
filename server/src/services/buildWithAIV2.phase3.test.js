@@ -4,7 +4,7 @@ import { resolveCanonicalSkill, getRelevantCanonicalSkills, validateSkillGraph }
 import { composeRoadmapPrompt, domainPlaybooks, resolveRoadmapDomain } from "./domainPlaybooks.js";
 import { AI_PROMPT_FEATURES } from "../config/aiPromptTemplates.js";
 import { buildRoadmapTemplateKey, getOrCreateRoadmapTemplate, personalizeRoadmapTemplate } from "./roadmapTemplate.service.js";
-import { buildCourse, buildRoadmapPrompt } from "./aiRoadmap.service.js";
+import { __aiRoadmapTestHooks, buildCourse, buildRoadmapPrompt } from "./aiRoadmap.service.js";
 
 function memorySkillModel(initial = []) {
   const docs = initial.map((item) => ({ ...item, aliases: [...(item.aliases || [])] }));
@@ -87,6 +87,7 @@ test("skill graph repairs invalid prerequisites, duplicate IDs and cycles with r
 
 test("Java Full Stack requests select the Java-specific playbook ahead of generic web domains", () => {
   assert.equal(resolveRoadmapDomain({ topic: "Java Full Stack web development" }), "java_full_stack");
+  assert.equal(resolveRoadmapDomain({ topic: "Java ful stack web development" }), "java_full_stack");
   assert.equal(resolveRoadmapDomain({ domain: "software_web", topic: "Java Full Stack web development" }), "java_full_stack");
   assert.equal(resolveRoadmapDomain({ topic: "JavaScript full stack web development" }), "software_web");
   const prompt = composeRoadmapPrompt({
@@ -234,4 +235,16 @@ test("roadmap template cache separates materially different learner outcomes and
   assert.notEqual(first, differentOutcome);
   assert.notEqual(first, differentPreference);
   assert.equal(first, buildRoadmapTemplateKey({ ...base, outcome: "Build a backend API", preferences: { buildTarget: "Backend or API" } }));
+});
+
+
+test("Java Full Stack fallback never downgrades to a generic JavaScript or school-science curriculum", () => {
+  const topic = "Java ful stack web development";
+  assert.equal(__aiRoadmapTestHooks.isJavaFullStackTopic(topic), true);
+  const fallback = __aiRoadmapTestHooks.buildTopicFallback(topic, "Beginner", {});
+  assert.match(fallback.course.title, /Java Full Stack/i);
+  assert.ok(fallback.course.modules.length >= 10, "complete Java path should retain the full staged curriculum");
+  assert.ok(fallback.course.modules.some((module) => /Spring Boot|Spring Framework/i.test(module.title)));
+  const curriculum = JSON.stringify(fallback.course).toLowerCase();
+  assert.doesNotMatch(curriculum, /chemistry|biology|typescript|node\\.js|express\\.js|mern stack/);
 });

@@ -6,7 +6,7 @@ process.env.MONGO_URI ||= "mongodb://127.0.0.1:27017/buddyforstudy_quiz_service_
 process.env.JWT_SECRET ||= "quiz-service-test-only-secret";
 process.env.GEMINI_API_KEY = "";
 
-const { __quizServiceTestHooks } = await import("./quiz.service.js");
+const { __quizServiceTestHooks, isValidStoredModuleQuiz } = await import("./quiz.service.js");
 
 test("module quiz validator accepts four concise, distinct answer choices", () => {
   const quiz = __quizServiceTestHooks.validateQuiz({
@@ -48,4 +48,20 @@ test("module quiz validator rejects duplicate options and paragraph questions", 
       { question: "Which one?", options: ["A", "B", "C", "D"], answer: 0 }
     ]
   }), /non-concise/i);
+});
+
+
+test("saved roadmap module quizzes are reusable only while their MCQ options remain concise", () => {
+  const valid = {
+    title: "Java Fundamentals",
+    questions: [
+      { question: "Which keyword declares a class?", options: ["class", "struct", "module", "enum"], answer: 0, explanation: "Use class in Java." },
+      { question: "Which collection prevents duplicates?", options: ["List", "Set", "Queue", "ArrayList"], answer: 1, explanation: "A Set stores unique elements." },
+      { question: "Which framework powers Spring Boot?", options: ["Spring", "Django", "Laravel", "Rails"], answer: 0, explanation: "Spring Boot builds on Spring." }
+    ]
+  };
+  assert.equal(isValidStoredModuleQuiz(valid), true);
+  const stale = structuredClone(valid);
+  stale.questions[0].options[0] = "This is a full paragraph with a detailed explanation and multiple steps, not a concise answer option.";
+  assert.equal(isValidStoredModuleQuiz(stale), false);
 });

@@ -5,8 +5,8 @@ export const domainPlaybooks = Object.freeze({
     "Sequence Java foundations before OOP, collections, data structures, database access, JPA/Hibernate and Spring Boot. Teach REST API design and validation before Spring Security and production deployment.",
     "Include Git/GitHub, Maven or Gradle, JUnit/Mockito, Docker, CI/CD, environment configuration and production debugging where appropriate.",
     "Never include unrelated school subjects such as Chemistry or Biology in a Java Full Stack curriculum. Preserve the requested Java Full Stack subject in module titles, descriptions, skills, capstone projects and resource-search queries.",
-  ].join("\n"),
-  ].join("\\n"),
+    "End a complete Java Full Stack path with a portfolio-grade application using Spring Boot, a relational database, a responsive browser frontend, authentication/authorization, tests and deployment. Generate Java/Spring-specific long-form tutorial search queries for each stage."
+  ].join(String.fromCharCode(10)),
   software_web: [
     "For software/web/full-stack learning paths, explicitly include a Git & GitHub workflow stage after the core programming/foundation stage and before heavy framework work. Teach repositories, branches, commits, pull requests, issues, README/documentation, code review, and collaborative workflow.",
     "For web/full-stack paths, include production readiness: HTTP and APIs, validation, authentication/authorization, security basics, testing/debugging, environment configuration, deployment, monitoring, and performance where relevant.",

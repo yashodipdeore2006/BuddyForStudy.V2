@@ -3837,12 +3837,12 @@ test.describe("post-auth learner landing", () => {
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
 
     await expect(page).toHaveURL((url) => url.pathname === "/explore");
-    await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Find a course" })).toBeVisible();
   });
 
   test("sends a newly registered learner with no course enrollments to Explore", async ({ page }) => {
     await mockAppApi(page);
-    await mockEnrollmentResumeAuth(page, { registrationRequiresVerification: false });
+    await mockEnrollmentResumeAuth(page);
     await page.goto(baseURL + "/register");
 
     await page.getByLabel("Full Name").fill("New Learner");
@@ -3851,8 +3851,12 @@ test.describe("post-auth learner landing", () => {
     await page.getByRole("textbox", { name: "Confirm Password", exact: true }).fill("correct-horse-battery");
     await page.getByRole("button", { name: "Create Account" }).click();
 
+    await expect(page).toHaveURL((url) => url.pathname === "/verify-email");
+    await page.getByPlaceholder("000000").fill("123456");
+    await page.getByRole("button", { name: "Verify Email" }).click();
+
     await expect(page).toHaveURL((url) => url.pathname === "/explore");
-    await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Find a course" })).toBeVisible();
   });
 
   test("sends a learner with an active enrollment to Home after login", async ({ page }) => {

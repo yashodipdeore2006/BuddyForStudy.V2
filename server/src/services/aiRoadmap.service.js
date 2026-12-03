@@ -1511,15 +1511,15 @@ const quizResponseSchema = {
         type: "object",
         properties: {
           id: { type: "string" },
-          topic: { type: "string", maxLength: 140 },
-          question: { type: "string", maxLength: 360 },
+          topic: { type: "string", maxLength: 90 },
+          question: { type: "string", maxLength: 160 },
           options: {
             type: "array",
             items: {
               type: "object",
               properties: {
                 id: { type: "string" },
-                text: { type: "string", maxLength: 120 }
+                text: { type: "string", maxLength: 100 }
               },
               required: ["id", "text"]
             },
@@ -1527,7 +1527,7 @@ const quizResponseSchema = {
             maxItems: 4
           },
           correctOptionId: { type: "string" },
-          explanation: { type: "string", maxLength: 600 }
+          explanation: { type: "string", maxLength: 240 }
         },
         required: ["id", "topic", "question", "options", "correctOptionId", "explanation"]
       }
@@ -1788,23 +1788,25 @@ function getQuizContext(module, lesson, practiceOnly = false) {
 
 function isConciseQuizOptionText(value) {
   const text = String(value || "").trim();
-  if (!text || text.length > 120 || text.includes("\n") || text.includes("\r")) return false;
-  if (text.split(" ").filter(Boolean).length > 14) return false;
+  if (!text || text.length > 100 || text.includes("\n") || text.includes("\r")) return false;
+  if (text.split(/\s+/).filter(Boolean).length > 12) return false;
   return (text.match(/[.!?]/g) || []).length <= 1;
 }
 
 function isValidQuizQuestion(item) {
   if (!item || !String(item.id || "").trim()) return false;
   const question = String(item.question || "").trim();
-  if (!question || question.length > 360 || question.includes("\n") || question.includes("\r") || question.split(/\s+/).filter(Boolean).length > 25) return false;
+  if (!question || question.length > 160 || question.includes("\n") || question.includes("\r") ||
+      question.split(/\s+/).filter(Boolean).length > 20 || (question.match(/[.!?]/g) || []).length > 1) return false;
   if (!Array.isArray(item.options) || item.options.length !== 4) return false;
   if (!item.options.every((option) => String(option?.id || "").trim() && isConciseQuizOptionText(option?.text))) return false;
   const optionIds = item.options.map((option) => String(option.id));
   const optionTexts = item.options.map((option) => String(option.text).trim().toLowerCase().replace(/[^a-z0-9]+/g, " "));
   if (new Set(optionIds).size !== 4 || new Set(optionTexts).size !== 4) return false;
   if (!optionIds.includes(String(item.correctOptionId || ""))) return false;
-  const explanation = String(item.explanation || "");
-  return explanation.length <= 600 && !explanation.includes("\n") && !explanation.includes("\r");
+  const explanation = String(item.explanation || "").trim();
+  return explanation.length <= 240 && explanation.split(/\s+/).filter(Boolean).length <= 35 &&
+    !explanation.includes("\n") && !explanation.includes("\r") && (explanation.match(/[.!?]/g) || []).length <= 2;
 }
 
 function validateQuizQuestions(questions, expectedCount) {
@@ -1832,15 +1834,11 @@ function buildTemplateQuizQuestions({ module, lesson, courseTitle, requestedCoun
   const uniqueTopics = [...new Set(topics)].slice(0, requestedCount);
   while (uniqueTopics.length < requestedCount) uniqueTopics.push(`Core concept ${uniqueTopics.length + 1} in ${lesson?.title || module?.title || courseTitle}`);
   return uniqueTopics.map((rawTopic, index) => {
-    const topic = String(rawTopic)
-      .split(String.fromCharCode(13)).join(" ")
-      .split(String.fromCharCode(10)).join(" ")
-      .trim()
-      .slice(0, 96);
+    const topic = compactLearningText(rawTopic, { maxChars: 72, maxWords: 10 });
     return {
       id: `template-q-${index + 1}`,
       topic,
-      question: `Which action best applies ${topic}?`,
+      question: compactLearningText(`Which action best applies ${topic}?`, { maxChars: 150, maxWords: 20 }),
       options: [
         { id: "option-1", text: "Apply the lesson concept and verify the result." },
         { id: "option-2", text: "Skip the requirement and assume success." },
@@ -1848,7 +1846,7 @@ function buildTemplateQuizQuestions({ module, lesson, courseTitle, requestedCoun
         { id: "option-4", text: "Ignore the stated learning objective." }
       ],
       correctOptionId: "option-1",
-      explanation: "The best answer applies the lesson concept and verifies its outcome."
+      explanation: "Apply the concept, then verify the result."
     };
   });
 }
@@ -1971,9 +1969,10 @@ export async function generateCourseQuiz({ courseId, lessonId, userId = null, pr
     `Create exactly ${requestedCount} questions.`,
     "Each question must test a distinct concept from the supplied topics.",
     "Use four plausible options and exactly one correct option.",
-    "Every option is a short answer choice, not a paragraph: maximum 14 words and 120 characters, preferably a phrase or one short sentence.",
+    "Every option is a short answer choice, not a paragraph: maximum 12 words and 100 characters, preferably a phrase.",
     "Never put definitions, explanations, multi-step instructions, or multiple sentences inside an option.",
-    "Keep each question concise (maximum 25 words) and each explanation concise (maximum 600 characters).",
+    "Keep each question to one sentence, maximum 20 words and 160 characters.",
+    "Keep each explanation to at most 35 words and 240 characters, using no more than two short sentences.",
     "Do not ask about information that is not supported by the supplied learning context or established programming knowledge.",
     "Avoid trick wording. Prefer applied understanding, debugging, architecture, syntax, trade-offs, or concept selection where appropriate.",
     "Return concise explanations for the correct answer.",
@@ -2258,6 +2257,8 @@ export const __aiRoadmapTestHooks = Object.freeze({
   isValidQuizQuestion,
   validateQuizQuestions,
   normalizeGeminiProviderError,
+  normalizeRoadmapBlueprint,
+  normalizeProjectPlan,
   buildSharedRoadmapTemplateProfile,
   evaluateResourceAvailability
 });
@@ -2633,6 +2634,7 @@ export async function generateAIRoadmap(input, options = {}) {
           fallback = buildTopicFallback(input.topic, input.level, input);
         }
       }
+      fallback.course = compactCourseLearningContent(fallback.course);
       fallback.sources = options.asyncBuild
         ? []
         : await attachYouTubeResources(fallback.course, {

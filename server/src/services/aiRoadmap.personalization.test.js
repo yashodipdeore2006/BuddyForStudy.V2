@@ -112,6 +112,60 @@ test("quiz template fallback produces the requested count with one valid correct
   assert.equal(__aiRoadmapTestHooks.validateQuizQuestions(questions, 5).length, 5);
 });
 
+test("quiz validator rejects paragraph-style answer options and accepts concise answer choices", () => {
+  const valid = {
+    id: "q-valid",
+    topic: "Java collections",
+    question: "Which collection prevents duplicate elements?",
+    options: [
+      { id: "a", text: "ArrayList" },
+      { id: "b", text: "HashSet" },
+      { id: "c", text: "LinkedList" },
+      { id: "d", text: "Vector" }
+    ],
+    correctOptionId: "b",
+    explanation: "A Set stores unique elements."
+  };
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion(valid), true);
+  assert.equal(__aiRoadmapTestHooks.validateQuizQuestions([valid], 1).length, 1);
+
+  const paragraph = {
+    ...valid,
+    options: [
+      { id: "a", text: "This is a very long paragraph that tries to explain the entire answer and includes multiple details instead of presenting a concise multiple choice option." },
+      ...valid.options.slice(1)
+    ]
+  };
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion(paragraph), false);
+  assert.throws(() => __aiRoadmapTestHooks.validateQuizQuestions([paragraph], 1), /fewer valid quiz questions/i);
+});
+
+test("quiz validator rejects duplicate answer options and multi-paragraph questions", () => {
+  const base = {
+    id: "q-duplicate",
+    question: "Which Java keyword creates a subclass?",
+    options: [
+      { id: "a", text: "extends" },
+      { id: "b", text: "extends" },
+      { id: "c", text: "implements" },
+      { id: "d", text: "package" }
+    ],
+    correctOptionId: "a",
+    explanation: "The extends keyword declares inheritance."
+  };
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion(base), false);
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion({
+    ...base,
+    question: "Which keyword declares inheritance?\\nChoose the best option.",
+    options: [
+      { id: "a", text: "extends" },
+      { id: "b", text: "implements" },
+      { id: "c", text: "package" },
+      { id: "d", text: "import" }
+    ]
+  }), false);
+});
+
 test("quiz schema validator rejects malformed options and missing answer keys", () => {
   assert.throws(() => __aiRoadmapTestHooks.validateQuizQuestions([
     { id: "q1", question: "Bad question", options: [{ id: "a", text: "Only one" }], correctOptionId: "a" }

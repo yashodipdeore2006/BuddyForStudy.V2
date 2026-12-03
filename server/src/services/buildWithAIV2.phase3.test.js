@@ -246,5 +246,5 @@ test("Java Full Stack fallback never downgrades to a generic JavaScript or schoo
   assert.ok(fallback.course.modules.length >= 10, "complete Java path should retain the full staged curriculum");
   assert.ok(fallback.course.modules.some((module) => /Spring Boot|Spring Framework/i.test(module.title)));
   const curriculum = JSON.stringify(fallback.course).toLowerCase();
-  assert.doesNotMatch(curriculum, /chemistry|biology|typescript|node\\.js|express\\.js|mern stack/);
+  assert.doesNotMatch(curriculum, /chemistry|biology|typescript|node\.js|express\.js|mern stack/);
 });

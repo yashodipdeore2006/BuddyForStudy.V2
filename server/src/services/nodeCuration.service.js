@@ -65,8 +65,8 @@ function nodeCacheKey({ canonicalSkillId, mode, level, language, boundsHash, cac
 }
 function isJavaFullStackTopic(topic) {
   const value = normalized(topic);
-  return /\\bjava\\b/.test(value) && !/\\bjavascript\\b/.test(value) &&
-    /\\bful{1,2}\\s*stack\\b|\\bweb development\\b|\\bspring boot\\b|\\bjava developer\\b/.test(value);
+  return /\bjava\b/.test(value) && !/\bjavascript\b/.test(value) &&
+    /\bful{1,2}\s*stack\b|\bweb development\b|\bspring boot\b|\bjava developer\b/.test(value);
 }
 function resourceEvidence(resource) {
   const itemText = (Array.isArray(resource?.items) ? resource.items : []).flatMap((item) => [
@@ -81,33 +81,33 @@ function isJavaFullStackResourceRelevant(resource, skill = {}) {
   const evidence = resourceEvidence(resource);
   if (!evidence) return false;
   // Reject cross-discipline results and TypeScript-only lessons for this Java path.
-  if (/\\b(chemistry|biology|biochemistry|botany|zoology|physics)\\b/.test(evidence)) return false;
-  if (/\\btypescript\\b/.test(evidence)) return false;
+  if (/\b(chemistry|biology|biochemistry|botany|zoology|physics)\b/.test(evidence)) return false;
+  if (/\btypescript\b/.test(evidence)) return false;
 
   const skillContext = normalized([
     skill?.name,
     ...(Array.isArray(skill?.topics) ? skill.topics : []),
     ...(Array.isArray(skill?.searchQueries) ? skill.searchQueries : [])
   ].filter(Boolean).join(" "));
-  if (/frontend|front end|\\bhtml\\b|\\bcss\\b|javascript|\\breact\\b/.test(skillContext)) {
-    return /\\b(html|css|javascript|react|frontend|front end|web development)\\b/.test(evidence);
+  if (/frontend|front end|\bhtml\b|\bcss\b|javascript|\breact\b/.test(skillContext)) {
+    return /\b(html|css|javascript|react|frontend|front end|web development)\b/.test(evidence);
   }
-  if (/\\bgit\\b|github|version control/.test(skillContext)) {
-    return /\\b(git|github|version control|maven|gradle)\\b/.test(evidence);
+  if (/\bgit\b|github|version control/.test(skillContext)) {
+    return /\b(git|github|version control|maven|gradle)\b/.test(evidence);
   }
-  if (/\\bsql\\b|database|jdbc|jpa|hibernate/.test(skillContext)) {
-    return /\\b(sql|mysql|postgres(?:ql)?|mariadb|database|jdbc|jpa|hibernate|relational)\\b/.test(evidence);
+  if (/\bsql\b|database|jdbc|jpa|hibernate/.test(skillContext)) {
+    return /\b(sql|mysql|postgres(?:ql)?|mariadb|database|jdbc|jpa|hibernate|relational)\b/.test(evidence);
   }
-  if (/\\b(rest|api|http|swagger|openapi)\\b/.test(skillContext)) {
-    return /\\b(rest|api|http|swagger|openapi|spring|java)\\b/.test(evidence);
+  if (/\b(rest|api|http|swagger|openapi)\b/.test(skillContext)) {
+    return /\b(rest|api|http|swagger|openapi|spring|java)\b/.test(evidence);
   }
-  if (/\\b(test|testing|debug|quality|junit|mockito)\\b/.test(skillContext)) {
-    return /\\b(test|testing|debug|quality|junit|mockito|java|spring)\\b/.test(evidence);
+  if (/\b(test|testing|debug|quality|junit|mockito)\b/.test(skillContext)) {
+    return /\b(test|testing|debug|quality|junit|mockito|java|spring)\b/.test(evidence);
   }
-  if (/\\b(deploy|deployment|production|docker|ci cd)\\b/.test(skillContext)) {
-    return /\\b(deploy|deployment|production|docker|ci cd|pipeline|java|spring)\\b/.test(evidence);
+  if (/\b(deploy|deployment|production|docker|ci cd)\b/.test(skillContext)) {
+    return /\b(deploy|deployment|production|docker|ci cd|pipeline|java|spring)\b/.test(evidence);
   }
-  return /\\b(java|spring|hibernate|jdbc|jpa|maven|gradle|junit)\\b/.test(evidence);
+  return /\b(java|spring|hibernate|jdbc|jpa|maven|gradle|junit)\b/.test(evidence);
 }
 async function readNodeCache(key) {
   if (nodeCacheTestAdapters?.read) return nodeCacheTestAdapters.read(key);

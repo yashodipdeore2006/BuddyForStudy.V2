@@ -1,11 +1,11 @@
-const WORDS = /\\S+/g;
+const WORDS = /\S+/g;
 
 function wordCount(value) {
   return (String(value || "").match(WORDS) || []).length;
 }
 
 function truncateAtWordBoundary(value, maxChars, maxWords) {
-  const words = String(value || "").split(/\\s+/).filter(Boolean);
+  const words = String(value || "").split(/\s+/).filter(Boolean);
   const kept = [];
   for (const word of words) {
     if (kept.length >= maxWords) break;
@@ -26,13 +26,13 @@ function truncateAtWordBoundary(value, maxChars, maxWords) {
  */
 export function compactLearningText(value, { maxChars = 180, maxWords = 24, fallback = "" } = {}) {
   const normalized = String(value ?? "")
-    .replace(/\\s+/g, " ")
-    .replace(/^[\\s•*#-]+/, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s•*#-]+/, "")
     .trim();
   if (!normalized) return fallback;
   if (normalized.length <= maxChars && wordCount(normalized) <= maxWords) return normalized;
 
-  const firstSentence = normalized.match(/^.*?[.!?](?:\\s|$)/)?.[0]?.trim() || normalized;
+  const firstSentence = normalized.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim() || normalized;
   const candidate = firstSentence || normalized;
   if (candidate.length <= maxChars && wordCount(candidate) <= maxWords) return candidate;
   return truncateAtWordBoundary(candidate, maxChars, maxWords);
@@ -55,13 +55,13 @@ export function compactLearningList(values, { maxItems = 8, maxChars = 100, maxW
 
 function compactInstructions(value) {
   const parts = String(value || "")
-    .split(/[\\r\\n]+|\\s+\\|\\s+/)
-    .map((item) => item.replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/, "").trim())
+    .split(/[\r\n]+|\s+\|\s+/)
+    .map((item) => item.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
     .filter(Boolean)
     .slice(0, 5)
     .map((item) => compactLearningText(item, { maxChars: 118, maxWords: 16 }))
     .filter(Boolean);
-  if (parts.length) return parts.join("\\n").slice(0, 520);
+  if (parts.length) return parts.join("\n").slice(0, 520);
   return compactLearningText(value, { maxChars: 260, maxWords: 38 });
 }
 

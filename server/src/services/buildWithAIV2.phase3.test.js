@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveCanonicalSkill, getRelevantCanonicalSkills, validateSkillGraph } from "./skillRegistry.service.js";
-import { composeRoadmapPrompt, domainPlaybooks } from "./domainPlaybooks.js";
+import { composeRoadmapPrompt, domainPlaybooks, resolveRoadmapDomain } from "./domainPlaybooks.js";
 import { AI_PROMPT_FEATURES } from "../config/aiPromptTemplates.js";
 import { buildRoadmapTemplateKey, getOrCreateRoadmapTemplate, personalizeRoadmapTemplate } from "./roadmapTemplate.service.js";
 import { buildCourse, buildRoadmapPrompt } from "./aiRoadmap.service.js";
@@ -83,6 +83,20 @@ test("skill graph repairs invalid prerequisites, duplicate IDs and cycles with r
   assert.ok(logged.some((repair) => repair.type === "duplicate_or_empty_id"));
   assert.ok(logged.some((repair) => repair.type === "cycle_edge_removed"));
   assert.ok(graph.skills.length >= 3 && graph.skills.length <= 14);
+});
+
+test("Java Full Stack requests select the Java-specific playbook ahead of generic web domains", () => {
+  assert.equal(resolveRoadmapDomain({ topic: "Java Full Stack web development" }), "java_full_stack");
+  assert.equal(resolveRoadmapDomain({ domain: "software_web", topic: "Java Full Stack web development" }), "java_full_stack");
+  assert.equal(resolveRoadmapDomain({ topic: "JavaScript full stack web development" }), "software_web");
+  const prompt = composeRoadmapPrompt({
+    basePrompt: "Neutral base",
+    domain: "software_web",
+    topic: "Java Full Stack web development"
+  });
+  assert.ok(prompt.includes("JPA/Hibernate"));
+  assert.ok(prompt.includes("Spring Boot"));
+  assert.ok(prompt.includes("Never include unrelated school subjects"));
 });
 
 test("software final prompt includes moved web/full-stack/MERN paragraphs verbatim", () => {

@@ -1781,7 +1781,7 @@ function buildTemplateQuizQuestions({ module, lesson, courseTitle, requestedCoun
   const uniqueTopics = [...new Set(topics)].slice(0, requestedCount);
   while (uniqueTopics.length < requestedCount) uniqueTopics.push(`Core concept ${uniqueTopics.length + 1} in ${lesson?.title || module?.title || courseTitle}`);
   return uniqueTopics.map((rawTopic, index) => {
-    const topic = String(rawTopic).replace(/\\s+/g, " ").trim().slice(0, 96);
+    const topic = String(rawTopic).split("\\r").join(" ").split("\\n").join(" ").trim().slice(0, 96);
     return {
     id: `template-q-${index + 1}`,
     topic,

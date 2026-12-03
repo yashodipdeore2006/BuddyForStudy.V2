@@ -20,7 +20,7 @@ test("public site defaults use only the existing BuddyForStudy identity and no i
   assert.equal(settings.brand.siteName, "BuddyForStudy");
   assert.equal(settings.brand.logoUrl, "/buddyforstudy-mascot.webp");
   assert.equal(settings.brand.tagline, "Find Your Path. Learn with Purpose. Build Your Future.");
-  assert.match(settings.brand.description, /AI-powered career learning platform/);
+  assert.match(settings.brand.description, /Stop collecting tutorials\. Build a personalized learning roadmap/);
   assert.equal(settings.contact.supportEmail, "");
   assert.equal(settings.contact.supportPhone, "");
   assert.equal(settings.contact.officeAddress, "");
@@ -37,7 +37,7 @@ test("legacy brand placeholders resolve to approved public brand copy", () => {
     },
   });
   assert.equal(settings.brand.tagline, "Find Your Path. Learn with Purpose. Build Your Future.");
-  assert.match(settings.brand.description, /AI-powered career learning platform/);
+  assert.match(settings.brand.description, /Stop collecting tutorials\. Build a personalized learning roadmap/);
 });
 
 test("public site projection excludes administrator metadata and sanitizes unsafe persisted links", () => {

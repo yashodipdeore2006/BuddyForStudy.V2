@@ -173,7 +173,7 @@ export function buildContactMail(payload, { recipient, from = env.mailFrom } = {
 
   const messageHtml = escapeEmailHtml(payload.message).replace(/\r?\n/g, "<br>");
   const contentHtml =
-    "<h1 style=\\"margin:0 0 10px;color:#1A1B41;font-size:22px;\\">New contact request</h1>" +
+    '<h1 style="margin:0 0 10px;color:#1A1B41;font-size:22px;">New contact request</h1>' +
     '<p style="margin:0 0 20px;color:#666980;font-size:13px;">A message was submitted through the BuddyForStudy contact page.</p>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
       detailRows +

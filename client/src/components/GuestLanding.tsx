@@ -129,7 +129,7 @@ export default function GuestLanding() {
                   Build my free roadmap <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </div>
-              <div className="bfs-landing-topic-form__suggestions" aria-label="Popular learning goals">
+              <div className="bfs-landing-topic-form__suggestions" role="group" aria-label="Popular learning goals">
                 <span>Popular:</span>
                 {topicSuggestions.map((suggestion) => (
                   <button
@@ -156,7 +156,7 @@ export default function GuestLanding() {
             </div>
           </div>
 
-          <div className="bfs-landing-workspace" aria-label="Example of the BuddyForStudy learning experience">
+          <div className="bfs-landing-workspace" role="group" aria-label="Example of the BuddyForStudy learning experience">
             <div className="bfs-landing-workspace__top">
               <div>
                 <span className="bfs-landing-workspace__kicker">YOUR LEARNING WORKSPACE</span>

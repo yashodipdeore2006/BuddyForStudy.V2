@@ -101,12 +101,13 @@ test("partnership and feedback requests require their intent-specific routing fi
 });
 
 test("contact email escapes user content and prevents subject header injection", () => {
-  const parsed = contactSubmissionSchema.parse({
+  const untrustedPayload = {
     ...validSupportRequest,
     topic: "Roadmap issue\r\nBcc: attacker@example.test",
     message: "The page shows <script>alert(1)</script> when I open it.",
-  });
-  const mail = buildContactMail(parsed, {
+  };
+  assert.equal(contactSubmissionSchema.safeParse(untrustedPayload).success, false);
+  const mail = buildContactMail(untrustedPayload, {
     recipient: "support@example.test",
     from: "noreply@example.test",
   });

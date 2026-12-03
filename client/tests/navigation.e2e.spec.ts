@@ -422,10 +422,13 @@ async function mockEnrollmentResumeAuth(page: Page, options: EnrollmentResumeAut
     return json(route, { token: "resume-e2e-token", user: learner });
   });
 
-  await page.route("**/api/auth/register", async (route) => json(route, {
-    requiresVerification: options.registrationRequiresVerification !== false,
-    email: learner.email,
-  }));
+  await page.route("**/api/auth/register", async (route) => {
+    if (options.registrationRequiresVerification === false) {
+      authenticated = true;
+      return json(route, { token: "resume-e2e-token", user: learner });
+    }
+    return json(route, { requiresVerification: true, email: learner.email });
+  });
 
   await page.route("**/api/auth/verify-email", async (route) => {
     emailVerificationAttempts += 1;
@@ -3820,4 +3823,67 @@ test.describe("Explore canonical URL state", () => {
     await expect(page.getByRole("combobox", { name: "Sort courses" })).toHaveValue("highest_rated");
   });
 
+});
+
+
+test.describe("post-auth learner landing", () => {
+  test("sends a learner with no course enrollments to Explore after password login", async ({ page }) => {
+    await mockAppApi(page);
+    await mockEnrollmentResumeAuth(page);
+    await page.goto(baseURL + "/login");
+
+    await page.getByRole("textbox", { name: "Email" }).fill(learner.email);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill("correct-horse-battery");
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+
+    await expect(page).toHaveURL((url) => url.pathname === "/explore");
+    await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
+  });
+
+  test("sends a newly registered learner with no course enrollments to Explore", async ({ page }) => {
+    await mockAppApi(page);
+    await mockEnrollmentResumeAuth(page, { registrationRequiresVerification: false });
+    await page.goto(baseURL + "/register");
+
+    await page.getByLabel("Full Name").fill("New Learner");
+    await page.getByRole("textbox", { name: "Email" }).fill(learner.email);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill("correct-horse-battery");
+    await page.getByRole("textbox", { name: "Confirm Password", exact: true }).fill("correct-horse-battery");
+    await page.getByRole("button", { name: "Create Account" }).click();
+
+    await expect(page).toHaveURL((url) => url.pathname === "/explore");
+    await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
+  });
+
+  test("sends a learner with an active enrollment to Home after login", async ({ page }) => {
+    const course = courseFixture("course-fixture");
+    await mockAppApi(page, {
+      learningEnrollments: [learningEnrollmentFixture(course, "in-progress")],
+    });
+    await mockEnrollmentResumeAuth(page);
+    await page.goto(baseURL + "/login");
+
+    await page.getByRole("textbox", { name: "Email" }).fill(learner.email);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill("correct-horse-battery");
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+
+    await expect(page).toHaveURL((url) => url.pathname === "/home");
+    await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  });
+
+  test("treats a completed enrollment as an enrolled learner and opens Home", async ({ page }) => {
+    const course = courseFixture("course-fixture");
+    await mockAppApi(page, {
+      learningEnrollments: [learningEnrollmentFixture(course, "completed")],
+    });
+    await mockEnrollmentResumeAuth(page);
+    await page.goto(baseURL + "/login");
+
+    await page.getByRole("textbox", { name: "Email" }).fill(learner.email);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill("correct-horse-battery");
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+
+    await expect(page).toHaveURL((url) => url.pathname === "/home");
+    await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  });
 });

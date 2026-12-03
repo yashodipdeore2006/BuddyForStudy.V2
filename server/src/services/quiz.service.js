@@ -18,7 +18,7 @@ function parseJson(raw) {
 
 function isConciseOption(value) {
   const text = String(value || "").trim();
-  if (!text || text.length > 120 || text.includes("\\n") || text.includes("\\r")) return false;
+  if (!text || text.length > 120 || text.includes(String.fromCharCode(10)) || text.includes(String.fromCharCode(13))) return false;
   if (text.split(" ").filter(Boolean).length > 14) return false;
   return (text.match(/[.!?]/g) || []).length <= 1;
 }
@@ -29,7 +29,7 @@ function validateQuiz(value) {
   }
   const questions = value.questions.map((question, index) => {
     const questionText = String(question?.question || "").trim();
-    if (!questionText || questionText.length > 360 || questionText.includes("\\n") || questionText.includes("\\r") ||
+    if (!questionText || questionText.length > 360 || questionText.includes(String.fromCharCode(10)) || questionText.includes(String.fromCharCode(13)) ||
         questionText.split(" ").filter(Boolean).length > 45 || !Array.isArray(question.options) || question.options.length !== 4 ||
         !question.options.every(isConciseOption)) {
       throw Object.assign(new Error("Gemini returned an invalid or non-concise quiz question at index " + index), { status: 502 });
@@ -43,7 +43,7 @@ function validateQuiz(value) {
       throw Object.assign(new Error("Gemini returned an invalid answer index at question " + (index + 1)), { status: 502 });
     }
     const explanation = String(question.explanation || "");
-    if (explanation.length > 600 || explanation.includes("\\n") || explanation.includes("\\r")) {
+    if (explanation.length > 600 || explanation.includes(String.fromCharCode(10)) || explanation.includes(String.fromCharCode(13))) {
       throw Object.assign(new Error("Gemini returned an invalid explanation at question " + (index + 1)), { status: 502 });
     }
     return { question: questionText, options: question.options.map((option) => String(option).trim()), answer, explanation };

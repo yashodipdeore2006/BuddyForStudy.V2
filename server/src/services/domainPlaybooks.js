@@ -5,7 +5,7 @@ export const domainPlaybooks = Object.freeze({
     "Sequence Java foundations before OOP, collections, data structures, database access, JPA/Hibernate and Spring Boot. Teach REST API design and validation before Spring Security and production deployment.",
     "Include Git/GitHub, Maven or Gradle, JUnit/Mockito, Docker, CI/CD, environment configuration and production debugging where appropriate.",
     "Never include unrelated school subjects such as Chemistry or Biology in a Java Full Stack curriculum. Preserve the requested Java Full Stack subject in module titles, descriptions, skills, capstone projects and resource-search queries.",
-    "End a complete Java Full Stack path with a portfolio-grade application using Spring Boot, a relational database, a responsive browser frontend, authentication/authorization, tests and deployment. Generate Java/Spring-specific long-form tutorial search queries for each stage."
+  ].join("\n"),
   ].join("\\n"),
   software_web: [
     "For software/web/full-stack learning paths, explicitly include a Git & GitHub workflow stage after the core programming/foundation stage and before heavy framework work. Teach repositories, branches, commits, pull requests, issues, README/documentation, code review, and collaborative workflow.",
@@ -35,7 +35,7 @@ export const domainPlaybooks = Object.freeze({
 });
 export function resolveRoadmapDomain({ domain, topic } = {}) {
   const value = String(topic || "").toLowerCase();
-  if (/\\bjava\\b/.test(value) && !/javascript/.test(value) && /full[\\s-]?stack|web development|spring boot|java developer/.test(value)) return "java_full_stack";
+  if (/(^|[^a-z])java($|[^a-z])/.test(value) && !/javascript/.test(value) && /full.?stack|web development|spring boot|java developer/.test(value)) return "java_full_stack";
   const requested = String(domain || "").trim().toLowerCase().replace(/-/g, "_");
   if (Object.hasOwn(domainPlaybooks, requested) && requested !== "general") return requested;
   if (/data analytics|data analyst|business intelligence|power bi|tableau|pandas|data cleaning/.test(value)) return "data";

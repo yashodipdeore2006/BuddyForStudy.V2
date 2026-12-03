@@ -264,10 +264,9 @@ function isWebOrFullStackTopic(topic, ai) {
 
 function isJavaFullStackTopic(topic, ai = {}) {
   const text = `${String(topic || "")} ${String(ai?.title || "")} ${String(ai?.canonicalTopic || "")}`;
-  return /\\bjava\\b/i.test(text) && !/javascript/i.test(text) &&
-    /full[\\s-]?stack|web development|spring boot|java developer|enterprise web/i.test(text);
+  return /(^|[^a-z])java($|[^a-z])/i.test(text) && !/javascript/i.test(text) &&
+    /full.?stack|web development|spring boot|java developer|enterprise web/i.test(text);
 }
-
 function buildJavaFullStackSkills() {
   const definitions = [
     {

@@ -9,6 +9,49 @@ process.env.YOUTUBE_API_KEY = "";
 
 const { __aiRoadmapTestHooks } = await import("./aiRoadmap.service.js");
 
+test("Java Full Stack requests receive a deterministic Java/Spring curriculum, never unrelated subjects", () => {
+  assert.equal(__aiRoadmapTestHooks.isJavaFullStackTopic("Java Full Stack web development"), true);
+  assert.equal(__aiRoadmapTestHooks.isJavaFullStackTopic("JavaScript full stack web development"), false);
+
+  const complete = __aiRoadmapTestHooks.buildJavaFullStackRoadmap("Java Full Stack web development", "Beginner", {
+    preferences: { courseDepth: "complete" }
+  });
+  assert.equal(complete.canonicalTopic, "Java Full Stack Web Development");
+  assert.equal(complete.category, "Web Development");
+  assert.equal(complete.skills.length, 13);
+  assert.ok(complete.title.includes("Java Full Stack"));
+  assert.ok(complete.capstoneProjects.some((project) => /Spring Boot/.test(project.architecture.join(" "))));
+
+  const names = complete.skills.map((skill) => skill.name).join(" | ").toLowerCase();
+  for (const required of ["java programming fundamentals", "object-oriented programming in java", "jdbc, jpa and hibernate", "spring framework and spring boot", "spring security", "testing, debugging", "deployment"]) {
+    assert.ok(names.includes(required), "missing Java Full Stack stage: " + required);
+  }
+  assert.doesNotMatch(names, /chemistry|biology/);
+  assert.ok(complete.skills.every((skill) => skill.searchQueries.some((query) => /java|spring|sql|html|css|javascript|docker/i.test(query))));
+
+  const medium = __aiRoadmapTestHooks.buildJavaFullStackRoadmap("Java Full Stack web development", "Beginner", {
+    preferences: { courseDepth: "medium" }
+  });
+  const short = __aiRoadmapTestHooks.buildJavaFullStackRoadmap("Java Full Stack web development", "Beginner", {
+    preferences: { courseDepth: "short" }
+  });
+  assert.equal(medium.skills.length, 9);
+  assert.equal(short.skills.length, 5);
+});
+
+test("Java Full Stack fallback modules remain subject-specific", () => {
+  const fallback = __aiRoadmapTestHooks.buildTopicFallback("Java Full Stack web development", "Beginner", {
+    intentProfile: { preferences: { courseDepth: "complete" } }
+  });
+  assert.match(fallback.course.title, /Java Full Stack/i);
+  assert.equal(fallback.course.category, "Web Development");
+  assert.ok(fallback.course.modules.length >= 10);
+  const content = JSON.stringify(fallback.course.modules).toLowerCase();
+  assert.doesNotMatch(content, /chemistry|biology/);
+  assert.match(content, /spring boot/);
+  assert.match(content, /jdbc|jpa|hibernate/);
+});
+
 test("broad Python requests produce a multi-stage curriculum", () => {
   assert.equal(__aiRoadmapTestHooks.isBroadPythonTopic("Python"), true);
   assert.equal(__aiRoadmapTestHooks.isBroadPythonTopic("Python for beginners"), true);

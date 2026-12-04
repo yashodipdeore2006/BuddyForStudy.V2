@@ -7,9 +7,9 @@ function escapeHtmlAttributeText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 const publicPages = [
-  { name: "Homepage", path: "/", title: "AI-Powered Career Learning Platform | BuddyForStudy", description: "BuddyForStudy is an AI-powered career learning platform. Explore career paths, follow structured skill roadmaps, discover curated courses and learning resources, and track your learning progress." },
+  { name: "Homepage", path: "/", title: "Free Personalized Learning Roadmaps & Courses | BuddyForStudy", description: "Stop collecting tutorials. Build a personalized learning roadmap with structured stages, curated long-form YouTube courses and timestamped notes. Free to start with BuddyForStudy." },
   { name: "About", path: "/about", title: "About BuddyForStudy | AI-Powered Career Learning", description: "career exploration, structured skill roadmaps, curated courses, and learning progress" },
-  { name: "Contact", path: "/contact", title: "Contact BuddyForStudy | Support & Help", description: "official support information published on our website" },
+  { name: "Contact", path: "/contact", title: "Contact BuddyForStudy | Support & Help", description: "Get help with your BuddyForStudy learning roadmap, account, course access or technical issue. Suggest a long-form YouTube course, share product feedback, or discuss an educator and partner collaboration." },
   { name: "Help Centre", path: "/faq", title: "BuddyForStudy Help Centre | FAQs", description: "career roadmaps, curated courses, learning progress, plans, payments" },
 ];
 
@@ -26,7 +26,8 @@ test.beforeEach(async ({ page }) => {
     body: JSON.stringify({ success: true, enabled: false, clientId: "" }),
   }));
   await page.route("**/api/public/site-settings", (route) => route.fulfill({
-    status: 200, contentType: "application/json", body: JSON.stringify({ settings: {} }),
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ settings: { contact: { supportEmail: "support@example.test" } } }),
   }));
   await page.route("**/api/public/faqs", (route) => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify({ faqs: [], categories: [] }),
@@ -66,6 +67,84 @@ for (const route of publicPages) {
     expect(results.violations, summary.join("\n")).toEqual([]);
   });
 }
+
+test("Contact intent routing reveals the matching fields and submits a real form response", async ({ page }) => {
+  await page.route("**/api/public/contact", (route) => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ success: true, submitted: true }),
+  }));
+  await page.goto(baseURL + "/contact", { waitUntil: "domcontentloaded" });
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("We’re here to help you keep learning.");
+  const courseIntent = page.getByRole("button", { name: /Suggest a course or track/ });
+  await courseIntent.click();
+  await expect(courseIntent).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Technology or learning track")).toBeVisible();
+  await expect(page.getByLabel("YouTube course or playlist URL")).toBeVisible();
+
+  await page.getByLabel("Your name").fill("Asha Learner");
+  await page.getByLabel("Email address").fill("asha@example.test");
+  await page.getByLabel("Subject").fill("Java Full Stack playlist suggestion");
+  await page.getByLabel("Technology or learning track").fill("Java Full Stack");
+  await page.getByLabel("YouTube course or playlist URL").fill("https://www.youtube.com/playlist?list=PLexample");
+  await page.getByRole("textbox", { name: "Message" }).fill("Please consider adding this structured Java Full Stack course to the learning catalogue.");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("status")).toContainText("Your message has been sent.");
+});
+
+test("Changing contact intent clears fields from the previous request type", async ({ page }) => {
+  let submittedPayload: Record<string, unknown> | null = null;
+  await page.route("**/api/public/contact", async (route) => {
+    submittedPayload = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ success: true, submitted: true }),
+    });
+  });
+  await page.goto(baseURL + "/contact", { waitUntil: "domcontentloaded" });
+
+  await page.getByRole("button", { name: /Suggest a course or track/ }).click();
+  await page.getByLabel("Technology or learning track").fill("Java Full Stack");
+  await page.getByLabel("YouTube course or playlist URL").fill("https://www.youtube.com/playlist?list=PLexample");
+
+  await page.getByRole("button", { name: /Educator & partner enquiries/ }).click();
+  await expect(page.getByLabel("Organisation or project (optional)")).toBeVisible();
+  await page.getByLabel("Your name").fill("Asha Learner");
+  await page.getByLabel("Email address").fill("asha@example.test");
+  await page.getByLabel("Organisation or project (optional)").fill("Asha Learning");
+  await page.getByRole("textbox", { name: "Message" }).fill("I would like to discuss a possible educator content collaboration with BuddyForStudy.");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  await expect(page.getByRole("status")).toContainText("Your message has been sent.");
+  expect(submittedPayload).toMatchObject({
+    intent: "partnership",
+    courseUrl: "",
+    track: "",
+    organizationName: "Asha Learning",
+    issueType: "",
+  });
+});
+
+test("Contact page shows a delivery error instead of a false success state", async ({ page }) => {
+  await page.route("**/api/public/contact", (route) => route.fulfill({
+    status: 503,
+    contentType: "application/json",
+    body: JSON.stringify({
+      success: false,
+      message: "The contact form is temporarily unavailable. Please use the published support email or Help Centre.",
+    }),
+  }));
+  await page.goto(baseURL + "/contact", { waitUntil: "domcontentloaded" });
+  await page.getByLabel("Your name").fill("Asha Learner");
+  await page.getByLabel("Email address").fill("asha@example.test");
+  await page.getByRole("textbox", { name: "Message" }).fill("I need help accessing my saved learning roadmap after signing in.");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("temporarily unavailable");
+  await expect(page.getByText("Your message has been sent.")).toHaveCount(0);
+});
 
 test("Help Centre topic filters and search are keyboard operable", async ({ page }) => {
   await page.goto(baseURL + "/faq", { waitUntil: "domcontentloaded" });

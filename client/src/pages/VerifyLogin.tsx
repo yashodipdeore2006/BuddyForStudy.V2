@@ -5,7 +5,8 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import AuthLayout from "@/components/AuthLayout";
 import { routes } from "@/lib/routes";
-import { getAuthDestination, readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { resolvePostAuthDestination } from "@/lib/postAuthDestination";
 
 const RESEND_SECONDS = 60;
 
@@ -15,7 +16,6 @@ export default function VerifyLogin() {
   const { verifyLogin } = useAuth();
   const locationState = location.state as { email?: string } | null;
   const authFlow = readAuthNavigationState(location.state);
-  const destination = getAuthDestination(authFlow, routes.home());
   const email = locationState?.email || "";
   const [otp, setOtp] = useState("");
   const [seconds, setSeconds] = useState(0);
@@ -41,8 +41,8 @@ export default function VerifyLogin() {
     setLoading(true);
     try {
       const profile = await verifyLogin(email, otp);
-      if (profile.role === "admin") navigate("/admin", { replace: true });
-      else navigate(destination.to, { replace: true, state: destination.state });
+      const destination = await resolvePostAuthDestination(authFlow, profile.role);
+      navigate(destination.to, { replace: true, state: destination.state });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to verify the login code.");
     } finally {

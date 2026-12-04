@@ -5,8 +5,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const PUBLIC_SEO_ROUTES = Object.freeze([
   {
     path: "/",
-    title: "AI-Powered Career Learning Platform | BuddyForStudy",
-    description: "BuddyForStudy is an AI-powered career learning platform. Explore career paths, follow structured skill roadmaps, discover curated courses and learning resources, and track your learning progress.",
+    title: "Free Personalized Learning Roadmaps & Courses | BuddyForStudy",
+    description: "Stop collecting tutorials. Build a personalized learning roadmap with structured stages, curated long-form YouTube courses and timestamped notes. Free to start with BuddyForStudy.",
   },
   {
     path: "/about",
@@ -16,7 +16,7 @@ export const PUBLIC_SEO_ROUTES = Object.freeze([
   {
     path: "/contact",
     title: "Contact BuddyForStudy | Support & Help",
-    description: "Contact BuddyForStudy for help with your account, course access, or learning experience. Find the official support information published on our website.",
+    description: "Get help with your BuddyForStudy learning roadmap, account, course access or technical issue. Suggest a long-form YouTube course, share product feedback, or discuss an educator and partner collaboration.",
   },
   {
     path: "/faq",
@@ -115,7 +115,7 @@ export function buildSitemapXml(origin) {
 
 
 export function buildSiteStructuredData(origin) {
-  const description = "BuddyForStudy is an AI-powered career learning platform that connects career exploration, structured skill roadmaps, curated courses, learning resources, and learner progress.";
+  const description = "BuddyForStudy helps learners turn technology learning goals into structured roadmaps with curated long-form courses, timestamped notes, and clear next steps.";
   return JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [

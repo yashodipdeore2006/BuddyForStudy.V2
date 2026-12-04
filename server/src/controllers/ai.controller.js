@@ -8,7 +8,7 @@ import { QuizBank } from "../models/QuizBank.js";
 import { Course } from "../models/Course.js";
 import { CourseQuizAttempt } from "../models/CourseQuizAttempt.js";
 import { isValidObjectId } from "../utils/ids.js";
-import { gradeQuizSubmission, normalizeQuizAnswers, toPublicQuizQuestion } from "../utils/quizSecurity.js";
+import { gradeQuizSubmission, isConciseQuizQuestion, normalizeQuizAnswers, toPublicQuizQuestion } from "../utils/quizSecurity.js";
 import { isAutomaticContentApproval } from "../services/contentApprovalPolicy.service.js";
 import { checkCourseLearningAccess } from "../utils/courseLearningAccess.js";
 import { IntentProfile, normalizeIntentInput } from "../services/intent.service.js";
@@ -36,10 +36,13 @@ async function queueNextLessonQuiz(courseId, lessonId, userId = null, excludedQu
   setImmediate(async () => {
     try {
       const bank = await QuizBank.find({ course: courseId, lesson: lessonId, isHidden: { $ne: true } }).lean();
-      const excluded = excludedQuestions || bank.flatMap((item) => item.questions || []).map((question) => question.question).slice(0, 150);
+      const excluded = excludedQuestions || bank.flatMap((item) => (item.questions || []).filter(isConciseQuizQuestion)).map((question) => question.question).slice(0, 150);
       const { generateCourseQuiz } = await import("../services/aiRoadmap.service.js");
       const generated = await generateCourseQuiz({ courseId, lessonId, userId, practiceOnly: true, excludeQuestions: excluded });
       const questions = generated.quiz.questions || [];
+      if (!questions.length || !questions.every(isConciseQuizQuestion)) {
+        throw new Error("Generated practice quiz did not satisfy the concise multiple-choice quality contract");
+      }
       const fingerprint = createHash("sha256").update(questions.map((question) => String(question.question).trim().toLowerCase()).sort().join("|")).digest("hex");
       const automaticallyApproved = await isAutomaticContentApproval("aiQuizzes");
       await QuizBank.updateOne(
@@ -209,7 +212,15 @@ export async function generatePracticeQuiz(req, res, next) {
     if (!access.allowed) return failure(res, access.message, access.status);
 
     const filter = { course: input.courseId, lesson: input.lessonId, isHidden: { $ne: true } };
-    const allBank = await QuizBank.find(filter).sort({ generatedAt: 1 });
+    const fetchedBank = await QuizBank.find(filter).sort({ generatedAt: 1 });
+    const invalidBank = fetchedBank.filter((item) => !Array.isArray(item.questions) || !item.questions.length || !item.questions.every(isConciseQuizQuestion));
+    if (invalidBank.length) {
+      await QuizBank.updateMany(
+        { _id: { $in: invalidBank.map((item) => item._id) } },
+        { $set: { isHidden: true, moderationStatus: "rejected", moderationNote: "Hidden because saved questions failed the concise MCQ quality check." } }
+      );
+    }
+    const allBank = fetchedBank.filter((item) => !invalidBank.includes(item));
     const bank = allBank.filter((item) => item.moderationStatus === "approved");
     if (input.mode === "reattempt") {
       const attempted = bank.filter((item) => item.attempts.some((attempt) => String(attempt.user) === String(req.user.userId)));
@@ -271,6 +282,14 @@ export async function submitPracticeQuiz(req, res, next) {
       isHidden: { $ne: true }
     });
     if (bankQuizzes.length !== ids.length) return failure(res, "One or more quiz sets are not approved or are no longer available.", 404);
+    const invalidSubmittedBanks = bankQuizzes.filter((item) => !Array.isArray(item.questions) || !item.questions.length || !item.questions.every(isConciseQuizQuestion));
+    if (invalidSubmittedBanks.length) {
+      await QuizBank.updateMany(
+        { _id: { $in: invalidSubmittedBanks.map((item) => item._id) } },
+        { $set: { isHidden: true, moderationStatus: "rejected", moderationNote: "Hidden because saved questions failed the concise MCQ quality check." } }
+      );
+      return failure(res, "This saved quiz contains outdated or invalid questions. Generate a fresh quiz before submitting.", 409);
+    }
 
     // Validate every selected answer across the whole submission before
     // writing any quiz attempts, so an invalid set cannot cause partial saves.

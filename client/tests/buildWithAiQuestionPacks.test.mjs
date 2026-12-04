@@ -31,6 +31,24 @@ test("MERN prior-skill checklist uses canonical HTML, CSS, JavaScript and stack 
   assert.ok(checklist.includes("Express.js"));
   assert.ok(checklist.includes("MongoDB"));
   assert.ok(checklist.includes("Git & GitHub"));
+  const javaScriptChecklist = getSkillChecklist("JavaScript full stack web development");
+  assert.ok(javaScriptChecklist.includes("Node.js"));
+  assert.ok(javaScriptChecklist.includes("Express.js"));
+  assert.ok(!javaScriptChecklist.includes("Java Programming Fundamentals"));
+});
+
+test("Java Full Stack checklist selects Java and Spring skills, not the generic JavaScript/MERN stack", () => {
+  const checklist = getSkillChecklist("Java Full Stack web development");
+  assert.ok(checklist.includes("Java Programming Fundamentals"));
+  assert.ok(checklist.includes("Object-Oriented Programming in Java"));
+  assert.ok(checklist.includes("JDBC, JPA and Hibernate"));
+  assert.ok(checklist.includes("Spring Framework and Spring Boot"));
+  assert.ok(checklist.includes("Spring Security and Application Security"));
+  assert.ok(checklist.includes("Git & GitHub Workflow"));
+  assert.ok(!checklist.includes("Node.js"));
+  assert.ok(!checklist.includes("Express.js"));
+  assert.ok(!checklist.includes("MongoDB"));
+  assert.ok(!checklist.includes("TypeScript"));
 });
 
 test("programming and personal-finance topics combine matching question packs without duplicate IDs", () => {

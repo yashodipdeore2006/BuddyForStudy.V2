@@ -5,7 +5,8 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import AuthLayout from "@/components/AuthLayout";
 import { routes } from "@/lib/routes";
-import { getAuthDestination, readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { resolvePostAuthDestination } from "@/lib/postAuthDestination";
 
 const RESEND_SECONDS = 60;
 
@@ -15,7 +16,6 @@ export default function VerifyEmail() {
   const { verifyEmail } = useAuth();
   const locationState = location.state as { email?: string } | null;
   const authFlow = readAuthNavigationState(location.state);
-  const destination = getAuthDestination(authFlow, routes.home());
   const stateEmail = locationState?.email || "";
   const [email, setEmail] = useState(stateEmail);
   const [otp, setOtp] = useState("");
@@ -37,7 +37,8 @@ export default function VerifyEmail() {
     setMessage("");
     setLoading(true);
     try {
-      await verifyEmail(email, otp);
+      const verifiedProfile = await verifyEmail(email, otp);
+      const destination = await resolvePostAuthDestination(authFlow, verifiedProfile.role);
       navigate(destination.to, { replace: true, state: destination.state });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to verify your email.");

@@ -34,6 +34,7 @@ import notificationRoutes from "./routes/notification.routes.js";
 import savedCourseRoutes from "./routes/savedCourse.routes.js";
 import legalRoutes from "./routes/legal.routes.js";
 import publicSettingsRoutes from "./routes/publicSettings.routes.js";
+import contactRoutes from "./routes/contact.routes.js";
 import consentRoutes from "./routes/consent.routes.js";
 import adminPricingRoutes from "./routes/adminPricing.routes.js";
 import adminTrialsRoutes from "./routes/adminTrials.routes.js";
@@ -92,6 +93,7 @@ app.use(rateLimit({
 }));
 
 app.use("/api/public", publicSettingsRoutes);
+app.use("/api/public/contact", contactRoutes);
 app.use("/api/consent", consentRoutes);
 app.get("/api/auth/google/config", googleConfig);
 app.use("/api/auth", authLimiter, authRoutes);

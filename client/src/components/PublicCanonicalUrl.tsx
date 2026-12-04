@@ -62,14 +62,14 @@ function resolveMetadata(pathname: string, siteName: string, configuredDescripti
     ? configuredDescription
     : "BuddyForStudy is an AI-powered career learning platform. Explore career paths, follow structured skill roadmaps, discover curated courses and learning resources, and track your learning progress with " + siteName + ".";
   const pages: Record<string, PageMetadata> = {
-    "/": { title: "AI-Powered Career Learning Platform | " + siteName, description: homeDescription },
+    "/": { title: "Free Personalized Learning Roadmaps & Courses | " + siteName, description: homeDescription },
     "/about": {
       title: "About " + siteName + " | AI-Powered Career Learning",
       description: "Learn how " + siteName + " connects career exploration, structured skill roadmaps, curated courses, and learning progress in one AI-assisted career learning platform.",
     },
     "/contact": {
       title: "Contact " + siteName + " | Support & Help",
-      description: "Contact " + siteName + " for help with your account, course access, or learning experience. Find the official support information published on our website.",
+      description: "Get help with your " + siteName + " learning roadmap, account, course access or technical issue. Suggest a long-form YouTube course, share product feedback, or discuss an educator and partner collaboration.",
     },
     "/faq": {
       title: siteName + " Help Centre | FAQs",

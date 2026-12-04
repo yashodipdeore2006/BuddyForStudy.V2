@@ -20,7 +20,17 @@ function Brand() {
 }
 
 function FooterDestination({ href, children }: { href: string; children: ReactNode }) {
-  if (href.startsWith("/") && !href.startsWith("//")) return <Link to={href}>{children}</Link>;
+  if (href.startsWith("/") && !href.startsWith("//")) {
+    // The CMS can return an empty label for a legacy roadmap link. Preserve
+    // its destination but supply a stable accessible name and visible fallback.
+    const fallbackLabel = href === routes.buildPath() ? "Learning roadmaps" : undefined;
+    const hasLabel = typeof children === "string" ? Boolean(children.trim()) : children !== null && children !== undefined;
+    return (
+      <Link to={href} aria-label={fallbackLabel}>
+        {hasLabel ? children : fallbackLabel}
+      </Link>
+    );
+  }
   return <a href={href} target="_blank" rel="noopener noreferrer">{children}<span className="sr-only"> (opens in a new tab)</span></a>;
 }
 

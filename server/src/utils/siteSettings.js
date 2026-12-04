@@ -20,7 +20,7 @@ export const DEFAULT_SITE_SETTINGS = Object.freeze({
   brand: Object.freeze({
     siteName: "BuddyForStudy",
     tagline: "Find Your Path. Learn with Purpose. Build Your Future.",
-    description: "BuddyForStudy is an AI-powered career learning platform that helps learners explore career paths, follow structured roadmaps, discover curated courses, and track their skill-building progress.",
+    description: "Stop collecting tutorials. Build a personalized learning roadmap with structured stages, curated long-form YouTube courses and timestamped notes. Free to start with BuddyForStudy.",
     logoUrl: "/buddyforstudy-mascot.webp",
   }),
   contact: Object.freeze({

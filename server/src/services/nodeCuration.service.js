@@ -6,6 +6,7 @@ import { withYouTubeRequestMetrics } from "./youtubeRequestMetrics.js";
 import { QuotaBudgetError } from "./quota.service.js";
 
 const ENGINE_VERSION = "node-curation-v4";
+const JAVA_SUBJECT_GUARD_VERSION = "node-curation-java-subject-v1";
 const LOW_CONFIDENCE_THRESHOLD = 45;
 let selectorForNode = curateNormalSearch;
 let nodeCacheTestAdapters = null;
@@ -59,8 +60,54 @@ function buildInjectedSyllabus(skill) {
     modules: names.slice(0, 15).map((name) => ({ name, weight: 1, keyConcepts: [name], prerequisites: [] }))
   };
 }
-function nodeCacheKey({ canonicalSkillId, mode, level, language, boundsHash, cacheScope = "" }) {
-  return `node:${ENGINE_VERSION}:${digest([canonicalSkillId, mode, level, normalizeLanguageCode(language), boundsHash, cacheScope].join("|"))}`;
+function nodeCacheKey({ canonicalSkillId, mode, level, language, boundsHash, cacheScope = "", engineVersion = ENGINE_VERSION }) {
+  return `node:${engineVersion}:${digest([canonicalSkillId, mode, level, normalizeLanguageCode(language), boundsHash, cacheScope].join("|"))}`;
+}
+function isJavaFullStackTopic(topic) {
+  const value = normalized(topic);
+  return /\bjava\b/.test(value) && !/\bjavascript\b/.test(value) &&
+    /\bful{1,2}\s*stack\b|\bweb development\b|\bspring boot\b|\bjava developer\b/.test(value);
+}
+function resourceEvidence(resource) {
+  const itemText = (Array.isArray(resource?.items) ? resource.items : []).flatMap((item) => [
+    item?.title, item?.description, item?.channelTitle, ...(Array.isArray(item?.tags) ? item.tags : [])
+  ]);
+  return normalized([
+    resource?.title, resource?.description, resource?.channelTitle,
+    ...(Array.isArray(resource?.tags) ? resource.tags : []), ...itemText
+  ].filter(Boolean).join(" "));
+}
+function isJavaFullStackResourceRelevant(resource, skill = {}) {
+  const evidence = resourceEvidence(resource);
+  if (!evidence) return false;
+  // Reject cross-discipline results and TypeScript-only lessons for this Java path.
+  if (/\b(chemistry|biology|biochemistry|botany|zoology|physics)\b/.test(evidence)) return false;
+  if (/\btypescript\b/.test(evidence)) return false;
+
+  const skillContext = normalized([
+    skill?.name,
+    ...(Array.isArray(skill?.topics) ? skill.topics : []),
+    ...(Array.isArray(skill?.searchQueries) ? skill.searchQueries : [])
+  ].filter(Boolean).join(" "));
+  if (/frontend|front end|\bhtml\b|\bcss\b|javascript|\breact\b/.test(skillContext)) {
+    return /\b(html|css|javascript|react|frontend|front end|web development)\b/.test(evidence);
+  }
+  if (/\bgit\b|github|version control/.test(skillContext)) {
+    return /\b(git|github|version control|maven|gradle)\b/.test(evidence);
+  }
+  if (/\bsql\b|database|jdbc|jpa|hibernate/.test(skillContext)) {
+    return /\b(sql|mysql|postgres(?:ql)?|mariadb|database|jdbc|jpa|hibernate|relational)\b/.test(evidence);
+  }
+  if (/\b(rest|api|http|swagger|openapi)\b/.test(skillContext)) {
+    return /\b(rest|api|http|swagger|openapi|spring|java)\b/.test(evidence);
+  }
+  if (/\b(test|testing|debug|quality|junit|mockito)\b/.test(skillContext)) {
+    return /\b(test|testing|debug|quality|junit|mockito|java|spring)\b/.test(evidence);
+  }
+  if (/\b(deploy|deployment|production|docker|ci cd)\b/.test(skillContext)) {
+    return /\b(deploy|deployment|production|docker|ci cd|pipeline|java|spring)\b/.test(evidence);
+  }
+  return /\b(java|spring|hibernate|jdbc|jpa|maven|gradle|junit)\b/.test(evidence);
 }
 async function readNodeCache(key) {
   if (nodeCacheTestAdapters?.read) return nodeCacheTestAdapters.read(key);
@@ -133,7 +180,8 @@ export async function curateForNode({ skill, profile = {}, durationPolicy = {}, 
   const level = ["Beginner", "Intermediate", "Advanced"].includes(profile.level) ? profile.level : "Beginner";
   const language = normalizeLanguageCode(profile.language || "en");
   const boundsHash = digest(JSON.stringify(bounds));
-  const key = nodeCacheKey({ canonicalSkillId, mode: bounds.mode, level, language, boundsHash, cacheScope });
+  const javaFullStackProfile = isJavaFullStackTopic(profile.topic);
+  const key = nodeCacheKey({ canonicalSkillId, mode: bounds.mode, level, language, boundsHash, cacheScope, engineVersion: javaFullStackProfile ? JAVA_SUBJECT_GUARD_VERSION : ENGINE_VERSION });
   const cached = forceRefresh ? null : await readNodeCache(key);
   if (cached) return { ...cached, meta: { ...cached.meta, cacheHit: true, searchCalls: 0, quotaUnits: 0 } };
 
@@ -174,6 +222,9 @@ export async function curateForNode({ skill, profile = {}, durationPolicy = {}, 
         runtime >= bounds.minVideoSeconds && runtime <= bounds.maxVideoSeconds;
     });
     let resources = filterByDurationPolicy(result?.resources);
+    if (javaFullStackProfile) {
+      resources = resources.filter((resource) => isJavaFullStackResourceRelevant(resource, skill));
+    }
     // Do not repeat provider searches for a node that returned no qualified match.
     // The first pass is intentionally quota-bounded; a retry can multiply API cost
     // across every lesson in a personalized roadmap.
@@ -215,5 +266,8 @@ export const __nodeCurationTestHooks = Object.freeze({
   nodeCacheKey,
   mapResource,
   scoreOf,
-  GENERIC_SKILL
+  GENERIC_SKILL,
+  isJavaFullStackTopic,
+  resourceEvidence,
+  isJavaFullStackResourceRelevant
 });

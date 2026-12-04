@@ -1,8 +1,8 @@
 export const domainPlaybooks = Object.freeze({
   java_full_stack: [
-    "For Java Full Stack Web Development requests, keep the curriculum specific to Java on the backend. The core backend stack is Java, object-oriented programming, collections/generics/streams, SQL, JDBC, JPA/Hibernate, Spring Framework, Spring Boot, REST APIs, Spring Security, testing, and deployment.",
+    "For Java Full Stack Web Development requests, keep the curriculum specific to Java on the backend. The core backend stack is Java, object-oriented programming, collections/generics/streams, SQL, JDBC, JPA and Hibernate, Spring Framework, Spring Boot, REST APIs, Spring Security, testing, and deployment.",
     "Do not substitute JavaScript/TypeScript backend frameworks such as Node.js or Express.js for Java/Spring. Frontend HTML, CSS and JavaScript are complementary web skills; React may be included as a frontend option when appropriate, but TypeScript is not a required core stage unless the learner explicitly requests it.",
-    "Sequence Java foundations before OOP, collections, data structures, database access, JPA/Hibernate and Spring Boot. Teach REST API design and validation before Spring Security and production deployment.",
+    "Sequence Java foundations before OOP, collections, data structures, database access, JPA and Hibernate and Spring Boot. Teach REST API design and validation before Spring Security and production deployment.",
     "Include Git/GitHub, Maven or Gradle, JUnit/Mockito, Docker, CI/CD, environment configuration and production debugging where appropriate.",
     "Never include unrelated school subjects such as Chemistry or Biology in a Java Full Stack curriculum. Preserve the requested Java Full Stack subject in module titles, descriptions, skills, capstone projects and resource-search queries.",
     "End a complete Java Full Stack path with a portfolio-grade application using Spring Boot, a relational database, a responsive browser frontend, authentication/authorization, tests and deployment. Generate Java/Spring-specific long-form tutorial search queries for each stage."

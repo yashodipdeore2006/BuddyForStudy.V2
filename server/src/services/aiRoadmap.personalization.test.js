@@ -9,6 +9,49 @@ process.env.YOUTUBE_API_KEY = "";
 
 const { __aiRoadmapTestHooks } = await import("./aiRoadmap.service.js");
 
+test("Java Full Stack requests receive a deterministic Java/Spring curriculum, never unrelated subjects", () => {
+  assert.equal(__aiRoadmapTestHooks.isJavaFullStackTopic("Java Full Stack web development"), true);
+  assert.equal(__aiRoadmapTestHooks.isJavaFullStackTopic("JavaScript full stack web development"), false);
+
+  const complete = __aiRoadmapTestHooks.buildJavaFullStackRoadmap("Java Full Stack web development", "Beginner", {
+    preferences: { courseDepth: "complete" }
+  });
+  assert.equal(complete.canonicalTopic, "Java Full Stack Web Development");
+  assert.equal(complete.category, "Web Development");
+  assert.equal(complete.skills.length, 13);
+  assert.ok(complete.title.includes("Java Full Stack"));
+  assert.ok(complete.capstoneProjects.some((project) => /Spring Boot/.test(project.architecture.join(" "))));
+
+  const names = complete.skills.map((skill) => skill.name).join(" | ").toLowerCase();
+  for (const required of ["java programming fundamentals", "object-oriented programming in java", "jdbc, jpa and hibernate", "spring framework and spring boot", "spring security", "testing, debugging", "deployment"]) {
+    assert.ok(names.includes(required), "missing Java Full Stack stage: " + required);
+  }
+  assert.doesNotMatch(names, /chemistry|biology/);
+  assert.ok(complete.skills.every((skill) => skill.searchQueries.some((query) => /java|spring|sql|html|css|javascript|docker/i.test(query))));
+
+  const medium = __aiRoadmapTestHooks.buildJavaFullStackRoadmap("Java Full Stack web development", "Beginner", {
+    preferences: { courseDepth: "medium" }
+  });
+  const short = __aiRoadmapTestHooks.buildJavaFullStackRoadmap("Java Full Stack web development", "Beginner", {
+    preferences: { courseDepth: "short" }
+  });
+  assert.equal(medium.skills.length, 9);
+  assert.equal(short.skills.length, 5);
+});
+
+test("Java Full Stack fallback modules remain subject-specific", () => {
+  const fallback = __aiRoadmapTestHooks.buildTopicFallback("Java Full Stack web development", "Beginner", {
+    intentProfile: { preferences: { courseDepth: "complete" } }
+  });
+  assert.match(fallback.course.title, /Java Full Stack/i);
+  assert.equal(fallback.course.category, "Web Development");
+  assert.ok(fallback.course.modules.length >= 10);
+  const content = JSON.stringify(fallback.course.modules).toLowerCase();
+  assert.doesNotMatch(content, /chemistry|biology/);
+  assert.match(content, /spring boot/);
+  assert.match(content, /jdbc|jpa|hibernate/);
+});
+
 test("broad Python requests produce a multi-stage curriculum", () => {
   assert.equal(__aiRoadmapTestHooks.isBroadPythonTopic("Python"), true);
   assert.equal(__aiRoadmapTestHooks.isBroadPythonTopic("Python for beginners"), true);
@@ -67,6 +110,60 @@ test("quiz template fallback produces the requested count with one valid correct
     assert.ok(question.explanation.length > 0);
   }
   assert.equal(__aiRoadmapTestHooks.validateQuizQuestions(questions, 5).length, 5);
+});
+
+test("quiz validator rejects paragraph-style answer options and accepts concise answer choices", () => {
+  const valid = {
+    id: "q-valid",
+    topic: "Java collections",
+    question: "Which collection prevents duplicate elements?",
+    options: [
+      { id: "a", text: "ArrayList" },
+      { id: "b", text: "HashSet" },
+      { id: "c", text: "LinkedList" },
+      { id: "d", text: "Vector" }
+    ],
+    correctOptionId: "b",
+    explanation: "A Set stores unique elements."
+  };
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion(valid), true);
+  assert.equal(__aiRoadmapTestHooks.validateQuizQuestions([valid], 1).length, 1);
+
+  const paragraph = {
+    ...valid,
+    options: [
+      { id: "a", text: "This is a very long paragraph that tries to explain the entire answer and includes multiple details instead of presenting a concise multiple choice option." },
+      ...valid.options.slice(1)
+    ]
+  };
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion(paragraph), false);
+  assert.throws(() => __aiRoadmapTestHooks.validateQuizQuestions([paragraph], 1), /fewer valid quiz questions/i);
+});
+
+test("quiz validator rejects duplicate answer options and multi-paragraph questions", () => {
+  const base = {
+    id: "q-duplicate",
+    question: "Which Java keyword creates a subclass?",
+    options: [
+      { id: "a", text: "extends" },
+      { id: "b", text: "extends" },
+      { id: "c", text: "implements" },
+      { id: "d", text: "package" }
+    ],
+    correctOptionId: "a",
+    explanation: "The extends keyword declares inheritance."
+  };
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion(base), false);
+  assert.equal(__aiRoadmapTestHooks.isValidQuizQuestion({
+    ...base,
+    question: "Which keyword declares inheritance?" + String.fromCharCode(10) + "Choose the best option.",
+    options: [
+      { id: "a", text: "extends" },
+      { id: "b", text: "implements" },
+      { id: "c", text: "package" },
+      { id: "d", text: "import" }
+    ]
+  }), false);
 });
 
 test("quiz schema validator rejects malformed options and missing answer keys", () => {
@@ -283,4 +380,64 @@ test("Complete Data Science depth keeps its subject-specific comprehensive durat
   const totalMinutes = stages.reduce((sum, stage) => sum + stage.courseDuration.targetMinutes, 0);
   assert.ok(totalMinutes >= 70 * 60);
   assert.ok(totalMinutes <= 100 * 60);
+});
+
+
+test("roadmap normalizer converts generated paragraphs into short structured learning copy", () => {
+  const long = "This stage introduces Java programming fundamentals, including the JDK, syntax, types, expressions, methods, and the basic tools needed to compile and run applications. The learner should also review the entire chapter in detail before continuing.";
+  const normalized = __aiRoadmapTestHooks.normalizeRoadmapBlueprint({
+    canonicalTopic: "Java Full Stack Web Development",
+    title: "Java Full Stack Web Development Complete Course",
+    description: long,
+    careerOutcome: long,
+    category: "Web Development",
+    learningOutcomes: [long, "Build a Spring Boot API."],
+    skills: [{
+      id: "java-basics",
+      name: "Java Programming Fundamentals and Development Environment Setup",
+      category: "Programming",
+      importance: "Critical",
+      prerequisites: [],
+      topics: [long, "JDK setup", "Java variables"],
+      searchQueries: ["Java fundamentals"],
+      practiceProject: long,
+      projectPlan: {
+        scenario: long,
+        whyThisProject: long,
+        features: [long, "Add a login form"],
+        architecture: [long],
+        milestones: [long],
+        testingChecklist: [long],
+        industrySkills: [long],
+        githubWorkflow: [long],
+        videoSearchQueries: ["Java programming tutorial"]
+      }
+    }],
+    capstoneProjects: []
+  }, "Java Full Stack Web Development");
+
+  assert.ok(normalized.description.length <= 220);
+  assert.ok(normalized.skills[0].name.length <= 90);
+  assert.ok(normalized.skills[0].topics.every((item) => item.length <= 90 && item.split(/\s+/).length <= 12));
+  assert.ok(normalized.skills[0].projectPlan.features.every((item) => item.length <= 100));
+  assert.equal(normalized.description.includes("The learner should also review"), false);
+});
+
+test("project briefs use compact structured instructions instead of concatenated essays", () => {
+  const long = "Create the complete application with multiple screens, a database, authentication, validation, deployment, and a detailed documentation package, including all relevant decisions and implementation notes. Then prepare a full written analysis of every feature and system component.";
+  const project = __aiRoadmapTestHooks.projectPlanToContent({
+    scenario: long,
+    whyThisProject: long,
+    features: [long],
+    architecture: [long],
+    milestones: [long],
+    testingChecklist: [long],
+    industrySkills: ["Java", "Spring Boot"],
+    githubWorkflow: [long]
+  }, "Java", "Build a Java project");
+  assert.ok(project.description.length <= 165);
+  assert.ok(project.realWorldScenario.length <= 170);
+  assert.ok(project.instructions.length <= 520);
+  assert.ok(project.objectives.every((item) => item.length <= 105));
+  assert.ok(project.milestones.every((item) => item.length <= 92));
 });

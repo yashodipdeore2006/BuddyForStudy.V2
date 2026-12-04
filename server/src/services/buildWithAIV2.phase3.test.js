@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveCanonicalSkill, getRelevantCanonicalSkills, validateSkillGraph } from "./skillRegistry.service.js";
-import { composeRoadmapPrompt, domainPlaybooks } from "./domainPlaybooks.js";
+import { composeRoadmapPrompt, domainPlaybooks, resolveRoadmapDomain } from "./domainPlaybooks.js";
 import { AI_PROMPT_FEATURES } from "../config/aiPromptTemplates.js";
 import { buildRoadmapTemplateKey, getOrCreateRoadmapTemplate, personalizeRoadmapTemplate } from "./roadmapTemplate.service.js";
-import { buildCourse, buildRoadmapPrompt } from "./aiRoadmap.service.js";
+import { __aiRoadmapTestHooks, buildCourse, buildRoadmapPrompt } from "./aiRoadmap.service.js";
 
 function memorySkillModel(initial = []) {
   const docs = initial.map((item) => ({ ...item, aliases: [...(item.aliases || [])] }));
@@ -83,6 +83,60 @@ test("skill graph repairs invalid prerequisites, duplicate IDs and cycles with r
   assert.ok(logged.some((repair) => repair.type === "duplicate_or_empty_id"));
   assert.ok(logged.some((repair) => repair.type === "cycle_edge_removed"));
   assert.ok(graph.skills.length >= 3 && graph.skills.length <= 14);
+});
+
+test("Java Full Stack requests select the Java-specific playbook ahead of generic web domains", () => {
+  assert.equal(resolveRoadmapDomain({ topic: "Java Full Stack web development" }), "java_full_stack");
+  assert.equal(resolveRoadmapDomain({ topic: "Java ful stack web development" }), "java_full_stack");
+  assert.equal(resolveRoadmapDomain({ domain: "software_web", topic: "Java Full Stack web development" }), "java_full_stack");
+  assert.equal(resolveRoadmapDomain({ topic: "JavaScript full stack web development" }), "software_web");
+  const prompt = composeRoadmapPrompt({
+    basePrompt: "Neutral base",
+    domain: "software_web",
+    topic: "Java Full Stack web development"
+  });
+  assert.ok(prompt.includes("JPA and Hibernate"));
+  assert.ok(prompt.includes("Spring Boot"));
+  assert.ok(prompt.includes("Never include unrelated school subjects"));
+});
+
+test("buildCourse replaces a stale off-topic cached Java Full Stack template before creating lessons", async () => {
+  const staleTemplate = {
+    canonicalTopic: "Java Full Stack web development",
+    title: "Chemistry and Biology Complete Course",
+    description: "Unrelated school science modules.",
+    careerOutcome: "Learn chemistry and biology.",
+    category: "Science",
+    learningOutcomes: ["Study unrelated science topics."],
+    skills: [
+      { id: "chemistry", name: "Chemistry", category: "Science", importance: "High", prerequisites: [], topics: ["atoms", "chemical reactions"], searchQueries: ["Chemistry full course"], courseDuration: { minMinutes: 60, targetMinutes: 120, maxMinutes: 180 }, practiceProject: "", projectPlacement: "none", projectPlan: {}, quizPolicy: { lessonQuestionCount: 3, moduleQuestionCount: 0, passingScore: 70 } },
+      { id: "biology", name: "Biology", category: "Science", importance: "High", prerequisites: [], topics: ["cells", "genetics"], searchQueries: ["Biology full course"], courseDuration: { minMinutes: 60, targetMinutes: 120, maxMinutes: 180 }, practiceProject: "", projectPlacement: "none", projectPlan: {}, quizPolicy: { lessonQuestionCount: 3, moduleQuestionCount: 0, passingScore: 70 } }
+    ],
+    capstoneProjects: []
+  };
+  const resolver = async (name, options = {}) => ({
+    id: String(options.aliases?.[0] || name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""),
+    name, aliases: options.aliases || [], domain: options.domain || "general"
+  });
+  const result = await buildCourse(staleTemplate, {
+    topic: "Java Full Stack web development",
+    level: "Beginner",
+    goals: ["Become a Java full stack developer"],
+    knownSkills: [],
+    studyTimeMinutesPerDay: 60,
+    domain: "software_web",
+    language: "en",
+    intentProfile: { topic: "Java Full Stack web development", goal: "job_ready", language: "en", preferences: { courseDepth: "complete" } }
+  }, { resolveSkill: resolver, logger: { info() {} } });
+
+  assert.match(result.course.title, /Java Full Stack/i);
+  assert.equal(result.course.category, "Web Development");
+  const serialized = JSON.stringify(result.course).toLowerCase();
+  assert.doesNotMatch(serialized, /chemistry|biology/);
+  assert.match(serialized, /spring boot/);
+  assert.match(serialized, /jpa|hibernate|jdbc/);
+  assert.ok(result.course.modules.some((module) => module.title === "Spring Framework and Spring Boot"));
+  assert.ok(result.course.modules.some((module) => module.title === "Spring Security and Application Security"));
 });
 
 test("software final prompt includes moved web/full-stack/MERN paragraphs verbatim", () => {
@@ -181,4 +235,16 @@ test("roadmap template cache separates materially different learner outcomes and
   assert.notEqual(first, differentOutcome);
   assert.notEqual(first, differentPreference);
   assert.equal(first, buildRoadmapTemplateKey({ ...base, outcome: "Build a backend API", preferences: { buildTarget: "Backend or API" } }));
+});
+
+
+test("Java Full Stack fallback never downgrades to a generic JavaScript or school-science curriculum", () => {
+  const topic = "Java ful stack web development";
+  assert.equal(__aiRoadmapTestHooks.isJavaFullStackTopic(topic), true);
+  const fallback = __aiRoadmapTestHooks.buildTopicFallback(topic, "Beginner", {});
+  assert.match(fallback.course.title, /Java Full Stack/i);
+  assert.ok(fallback.course.modules.length >= 10, "complete Java path should retain the full staged curriculum");
+  assert.ok(fallback.course.modules.some((module) => /Spring Boot|Spring Framework/i.test(module.title)));
+  const curriculum = JSON.stringify(fallback.course).toLowerCase();
+  assert.doesNotMatch(curriculum, /chemistry|biology|typescript|node\.js|express\.js|mern stack/);
 });

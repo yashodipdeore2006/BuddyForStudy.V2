@@ -149,11 +149,24 @@ function getVideoUrl(video: ResourceVideo): string {
   return /^[a-zA-Z0-9_-]{11}$/.test(id) ? "https://www.youtube.com/watch?v=" + id : "";
 }
 
+function compactDrawerText(value: unknown, maxChars = 160, maxWords = 22): string {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const firstSentence = text.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim() || text;
+  const kept: string[] = [];
+  for (const word of firstSentence.split(/\s+/).filter(Boolean)) {
+    const next = [...kept, word].join(" ");
+    if (kept.length >= maxWords || next.length > maxChars) break;
+    kept.push(word);
+  }
+  return kept.join(" ").replace(/[,:;—-]+$/, "").trim() + (kept.length && firstSentence.length > kept.join(" ").length ? "…" : "");
+}
+
 function uniqueTopicList(values: unknown[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
-    const text = String(value ?? "").replace(/\s+/g, " ").trim();
+    const text = compactDrawerText(value, 100, 13);
     if (!text || text.length < 3 || seen.has(text.toLowerCase())) continue;
     seen.add(text.toLowerCase());
     result.push(text);
@@ -189,18 +202,16 @@ function getDetailTopics(node: CourseRoadmapNode, detail: LessonDetail | null): 
 function getWhyItMatters(node: CourseRoadmapNode, phase: CourseRoadmapPhase, description: string): string[] {
   if (description) {
     const sentences = description.split(/(?<=[.!?])\s+/).filter(Boolean);
-    return sentences.length >= 2
-      ? [sentences.slice(0, Math.ceil(sentences.length / 2)).join(" "), sentences.slice(Math.ceil(sentences.length / 2)).join(" ")]
-      : [sentences[0] || description, phase.outcome || "This milestone contributes to the outcome of the " + phase.title + " phase."];
+    return sentences.slice(0, 2).map((sentence) => compactDrawerText(sentence, 155, 21));
   }
   if (phase.outcome) {
     return [
-      "This milestone is part of " + phase.title + " and develops the skills required for this stage.",
-      phase.outcome
+      compactDrawerText("This milestone is part of " + phase.title + " and develops the skills required for this stage.", 155, 21),
+      compactDrawerText(phase.outcome, 155, 21)
     ];
   }
   return [
-    "This lesson is part of " + phase.title + " in " + node.moduleTitle + ".",
+    compactDrawerText("This lesson is part of " + phase.title + " in " + node.moduleTitle + ".", 155, 21),
     "Completing it moves your course progress forward and prepares you for the next milestone."
   ];
 }
@@ -213,8 +224,8 @@ function getLessonTask(node: CourseRoadmapNode, detail: LessonDetail | null): st
     node.projectTask ||
     ""
   ).trim();
-  if (task) return task;
-  if (node.lessonType === "quiz") return String(detail?.quiz?.instructions || "Complete the knowledge check in the lesson player and review any missed topics.");
+  if (task) return compactDrawerText(task, 280, 38);
+  if (node.lessonType === "quiz") return compactDrawerText(detail?.quiz?.instructions || "Complete the knowledge check in the lesson player and review any missed topics.", 180, 24);
   return "Open the lesson, work through the instructor's example, and apply the concept in a small working exercise.";
 }
 

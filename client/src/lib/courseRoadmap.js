@@ -25,11 +25,26 @@ export function parseRoadmapDurationSeconds(value) {
   return Math.max(0, Number(hours?.[1] || 0) * 3600 + Number(minutes?.[1] || 0) * 60 + Number(seconds?.[1] || 0));
 }
 
-function uniqueStrings(values, limit = 4) {
+function compactRoadmapText(value, maxChars = 180, maxWords = 24) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const firstSentence = text.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim() || text;
+  const candidate = firstSentence;
+  if (candidate.length <= maxChars && candidate.split(/\s+/).filter(Boolean).length <= maxWords) return candidate;
+  const kept = [];
+  for (const word of candidate.split(/\s+/).filter(Boolean)) {
+    const next = [...kept, word].join(" ");
+    if (kept.length >= maxWords || next.length > maxChars) break;
+    kept.push(word);
+  }
+  return kept.join(" ").replace(/[,:;—-]+$/, "").trim() + (kept.length ? "…" : "");
+}
+
+function uniqueStrings(values, limit = 4, maxChars = 100, maxWords = 14) {
   const output = [];
   const seen = new Set();
   for (const value of Array.isArray(values) ? values : []) {
-    const text = String(value ?? "").replace(/\s+/g, " ").trim();
+    const text = compactRoadmapText(value, maxChars, maxWords);
     if (!text || text.length < 3 || seen.has(text.toLowerCase())) continue;
     seen.add(text.toLowerCase());
     output.push(text);
@@ -85,25 +100,27 @@ function getLessonSeconds(lesson) {
 
 function getProjectTask(lesson) {
   if (lesson?.type !== "project") return "";
-  return String(
+  return compactRoadmapText(
     lesson?.project?.instructions ||
     lesson?.project?.description ||
     lesson?.project?.expectedOutcome ||
-    ""
-  ).trim();
+    "",
+    280,
+    38
+  );
 }
 
 export function buildCourseRoadmapDocument({ course, roadmap, completedIds = [], enrolled = false }) {
   const sourceModules = Array.isArray(course?.modules) ? course.modules : [];
   const modules = sourceModules.map((module, moduleIndex) => ({
     id: String(module?._id || module?.id || "module-" + (moduleIndex + 1)),
-    title: String(module?.title || "Module " + (moduleIndex + 1)),
+    title: compactRoadmapText(module?.title || "Module " + (moduleIndex + 1), 95, 12),
     order: Number(module?.order || moduleIndex + 1),
     resources: Array.isArray(module?.resources) ? module.resources : [],
     lessons: (Array.isArray(module?.lessons) ? module.lessons : []).map((lesson, lessonIndex) => ({
       ...lesson,
       id: String(lesson?._id || lesson?.id || "lesson-" + (moduleIndex + 1) + "-" + (lessonIndex + 1)),
-      title: String(lesson?.title || "Lesson " + (lessonIndex + 1)),
+      title: compactRoadmapText(lesson?.title || "Lesson " + (lessonIndex + 1), 115, 14),
       order: Number(lesson?.order || lessonIndex + 1),
       type: ["tutorial", "project", "quiz"].includes(lesson?.type) ? lesson.type : "tutorial"
     }))
@@ -135,10 +152,10 @@ export function buildCourseRoadmapDocument({ course, roadmap, completedIds = [],
     return {
       id: String(stage?.id || "phase-" + (stageIndex + 1)),
       order: Number(stage?.order || stageIndex + 1),
-      title: String(stage?.title || "Phase " + (stageIndex + 1)),
+      title: compactRoadmapText(stage?.title || "Phase " + (stageIndex + 1), 95, 12),
       estimatedHours: Math.max(0, Number(stage?.hours) || 0),
-      outcome: String(stage?.outcome || "").trim(),
-      skills: uniqueStrings(stage?.skills, 4),
+      outcome: compactRoadmapText(stage?.outcome || "", 160, 22),
+      skills: uniqueStrings(stage?.skills, 4, 80, 10),
       nodeIds
     };
   });
@@ -197,7 +214,7 @@ export function buildCourseRoadmapDocument({ course, roadmap, completedIds = [],
         moduleId: lesson.moduleId,
         moduleTitle: lesson.moduleTitle,
         durationSeconds: getLessonSeconds(lesson),
-        description: String(lesson.description || "").trim()
+        description: compactRoadmapText(lesson.description || "", 180, 24)
       };
       nodes.push(node);
       previousNodeId = lesson.id;
@@ -221,15 +238,15 @@ export function buildCourseRoadmapDocument({ course, roadmap, completedIds = [],
 
   const progressPercent = totalCount ? Math.round(completedCount / totalCount * 100) : 0;
   const firstIncompletePhase = phaseProgress.find((phase) => phase.status !== "completed");
-  const learningOutcomes = uniqueStrings(course?.learningOutcomes, 1);
-  const outcome = learningOutcomes[0] || String(course?.description || "").split(/[.!?]/)[0].trim();
+  const learningOutcomes = uniqueStrings(course?.learningOutcomes, 1, 155, 21);
+  const outcome = learningOutcomes[0] || compactRoadmapText(course?.description || "", 160, 22);
 
   return {
     brandThemeTokens: DEFAULT_BRAND_TOKENS,
     courseMeta: {
       id: String(course?._id || course?.id || roadmap?.courseId || ""),
-      title: String(course?.title || roadmap?.title || "Course roadmap"),
-      description: String(course?.description || "").trim(),
+      title: compactRoadmapText(course?.title || roadmap?.title || "Course roadmap", 110, 13),
+      description: compactRoadmapText(course?.description || "", 220, 30),
       outcome,
       level: String(course?.level || ""),
       totalHours,

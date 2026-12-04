@@ -85,7 +85,7 @@ test("saved course quizzes remain available without Gemini and enrolled learners
   const end = aiRoadmapService.indexOf("function courseHasTutorialVideos", start);
   assert.ok(start >= 0 && end > start, "Expected course quiz generation service");
   const handler = aiRoadmapService.slice(start, end);
-  const savedQuizReturn = handler.indexOf("if (!practiceOnly && existingQuestions.length >= requestedCount)");
+  const savedQuizReturn = handler.indexOf("if (!practiceOnly && existingQuestions.length >= requestedCount && existingQuestions.every(isValidQuizQuestion))");
   const providerGuard = handler.indexOf('if (!client)');
   assert.ok(savedQuizReturn >= 0 && providerGuard > savedQuizReturn,
     "Saved course quiz must be returned before requiring the AI provider");

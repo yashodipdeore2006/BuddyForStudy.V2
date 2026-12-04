@@ -1,5 +1,5 @@
 import { LearningRoadmap } from "../models/LearningRoadmap.js";
-import { generateModuleQuiz } from "./quiz.service.js";
+import { generateModuleQuiz, isValidStoredModuleQuiz } from "./quiz.service.js";
 import { sanitizeLearningRoadmap } from "../utils/roadmapSecurity.js";
 
 function flattenLessons(course) {
@@ -78,7 +78,9 @@ export async function generateModuleQuizForRoadmap(userId, roadmapId, moduleInde
   if (!roadmap) { const error = new Error("Learning roadmap not found"); error.status = 404; throw error; }
   const module = roadmap.course?.modules?.[moduleIndex];
   if (!module) { const error = new Error("Roadmap module not found"); error.status = 404; throw error; }
-  if (module.quiz?.questions?.length) return decorate(roadmap);
+  // Saved roadmaps may contain MCQs generated before concise-option validation
+  // was introduced. Regenerate those once rather than serving paragraph answers forever.
+  if (module.quiz?.questions?.length && isValidStoredModuleQuiz(module.quiz)) return decorate(roadmap);
 
   module.quiz = await generateModuleQuiz({ module, courseTitle: roadmap.course.title, level: roadmap.level });
   roadmap.markModified("course.modules");

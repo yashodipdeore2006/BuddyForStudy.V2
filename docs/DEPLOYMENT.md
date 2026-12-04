@@ -40,12 +40,12 @@ The V2.2 release Blueprint targets the `buddy-for-study-v2.2` branch but sets `a
 
 ## 2. Vercel frontend (optional alternative)
 
-Import the repository into Vercel and set the project root to `client/`. **While the old version is live, leave the Vercel Production Branch and existing production domains unchanged.** Let `buddy-for-study-v2.2` produce a Preview deployment (or use a separate preview project) for review. Do not select V2.2 as the Production Branch or promote its deployment until the release operator is ready to replace the live version. The repository's `vercel.json` controls build and routing, not the Git deployment branch. The frontend package manifest, lockfile, and `vercel.json` are inside `client/`; the repository root intentionally has no npm package manifest.
+Import the repository into Vercel and set the project root to `client/`. **Keep the existing production project's Production Branch and production domains unchanged while preparing this candidate.** The checked-in `client/vercel.json` currently sets `git.deploymentEnabled.buddy-for-study-v2.2` to `false`, so do not expect an automatic Vercel Git Preview deployment from this branch in the existing project. Prepare a V2.2 preview through an explicitly controlled manual deployment or a separately configured preview project, and confirm the resulting deployment uses the exact candidate SHA. Do not enable production deployment for V2.2, change the Production Branch, or promote a preview until the exact-SHA repository gate, staging checks and release approval are complete. The repository's `vercel.json` controls build, routing and branch deployment enablement; the Vercel project settings also control the connected Git repository and production branch. The frontend package manifest, lockfile and `vercel.json` are inside `client/`; the repository root intentionally has no npm package manifest.
 
 | Setting | Value |
 |---|---|
 | Framework preset | Vite |
-| Production branch | `buddy-for-study-v2.2` |
+| Existing production branch | Leave unchanged until an approved promotion; use V2.2 only for a controlled preview candidate |
 | Install command | `npm ci` (runs in `client/`) |
 | Build command | `npm run build && npm run write:release-manifest` (runs in `client/`) |
 | Output directory | `dist` |

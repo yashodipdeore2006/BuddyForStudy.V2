@@ -147,3 +147,42 @@ test("module-derived fallback roadmap reads declared course duration", () => {
   assert.equal(result.courseMeta.totalHours, 42);
   assert.equal(result.progress.hoursRemaining, 42);
 });
+
+
+test("long legacy course and roadmap fields are compacted before roadmap rendering", () => {
+  const long = "This is a deliberately long paragraph that describes many details, implementation decisions, and background context for the learner. A second sentence adds more explanation that should not be shown in the roadmap preview.";
+  const courseWithParagraphs = {
+    ...course,
+    description: long,
+    learningOutcomes: [long],
+    modules: [{
+      _id: "module-long",
+      title: "A very long module heading that includes a paragraph of unnecessary description",
+      description: long,
+      lessons: [{
+        _id: "lesson-long",
+        title: "A very long lesson heading which contains too much explanatory content and should be shortened in the roadmap card",
+        type: "project",
+        description: long,
+        project: { instructions: long, description: long }
+      }]
+    }]
+  };
+  const longRoadmap = {
+    totalHours: 2,
+    stages: [{
+      id: "phase-long",
+      title: "A very long stage title containing several extra words that should be reduced",
+      outcome: long,
+      lessonIds: ["lesson-long"],
+      skills: [long]
+    }]
+  };
+  const result = buildCourseRoadmapDocument({ course: courseWithParagraphs, roadmap: longRoadmap });
+  assert.ok(result.courseMeta.description.length <= 220);
+  assert.ok(result.phases[0].title.length <= 95);
+  assert.ok(result.phases[0].outcome.length <= 160);
+  assert.ok(result.nodes[0].description.length <= 180);
+  assert.ok(result.nodes[0].projectTask.length <= 280);
+  assert.equal(result.courseMeta.description.includes("A second sentence"), false);
+});

@@ -7,6 +7,7 @@ import { selectLongFormCourses, type LongFormCourseCard } from "@/lib/longFormCo
 import CourseThumbnail from "@/components/CourseThumbnail";
 import { getCourseThumbnailProps } from "@/lib/courseThumbnail";
 import "@/styles/long-form-course-carousel.css";
+import "@/styles/guest-landing-carousel.css";
 
 type PublicCourseCatalogueResponse = {
   courses?: unknown;
@@ -143,52 +144,66 @@ export default function LongFormCourseCarousel() {
   };
 
   return (
-    <section className="bfs-long-form-carousel" aria-label="Long-form technology courses">
-      <div
-        ref={viewportRef}
-        className={[
-          "bfs-long-form-carousel__viewport",
-          !isLooping ? "is-static" : "",
-          manualMode ? "is-manual" : ""
-        ].filter(Boolean).join(" ")}
-        role="region"
-        aria-label="Browse published technology courses with at least 20 hours of YouTube lessons"
-        aria-roledescription="carousel"
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onFocusCapture={() => setManualMode(true)}
-        onBlurCapture={(event) => {
-          const nextTarget = event.relatedTarget;
-          if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
-            setManualMode(false);
-            setFocusedCardKey(null);
-            setHoveredCardKey(null);
-          }
-        }}
-        onMouseLeave={() => setHoveredCardKey(null)}
-      >
-        <div className={"bfs-long-form-carousel__track " + (isLooping ? "is-looping" : "is-static")} style={trackStyle}>
-          {groups.map((duplicate) => (
-            <div
-              className="bfs-long-form-carousel__group"
-              key={duplicate ? "duplicate" : "primary"}
-              aria-hidden={duplicate ? true : undefined}
-            >
-              {courses.map((course) => (
-                <LongFormCourseLink
-                  key={(duplicate ? "duplicate-" : "primary-") + course.id}
-                  course={course}
-                  active={activeCardKey === ((duplicate ? "duplicate-" : "primary-") + course.id)}
-                  dimmed={activeCardKey !== null && activeCardKey !== ((duplicate ? "duplicate-" : "primary-") + course.id)}
-                  duplicate={duplicate}
-                  onHover={() => setHoveredCardKey((duplicate ? "duplicate-" : "primary-") + course.id)}
-                  onLeave={() => setHoveredCardKey(null)}
-                  onFocus={() => setFocusedCardKey((duplicate ? "duplicate-" : "primary-") + course.id)}
-                  onBlur={() => setFocusedCardKey(null)}
-                />
+    <section className="bfs-landing-courses" aria-labelledby="landing-courses-title">
+      <div className="bfs-landing-shell bfs-landing-courses__heading">
+        <div>
+          <span className="bfs-landing-eyebrow">CURATED LONG-FORM LEARNING</span>
+          <h2 id="landing-courses-title">Explore courses worth spending your time on.</h2>
+          <p>Browse structured technology courses and deep-dive YouTube learning resources. Open a course to review its curriculum before you decide where to begin.</p>
+        </div>
+        <Link className="bfs-landing-courses__all" to={routes.explore()}>
+          Browse all courses <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+      <div className="bfs-landing-shell">
+        <div className="bfs-long-form-carousel">
+          <div
+            ref={viewportRef}
+            className={[
+              "bfs-long-form-carousel__viewport",
+              !isLooping ? "is-static" : "",
+              manualMode ? "is-manual" : ""
+            ].filter(Boolean).join(" ")}
+            role="region"
+            aria-label="Browse published technology courses with at least 20 hours of YouTube lessons"
+            aria-roledescription="carousel"
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            onFocusCapture={() => setManualMode(true)}
+            onBlurCapture={(event) => {
+              const nextTarget = event.relatedTarget;
+              if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+                setManualMode(false);
+                setFocusedCardKey(null);
+                setHoveredCardKey(null);
+              }
+            }}
+            onMouseLeave={() => setHoveredCardKey(null)}
+          >
+            <div className={"bfs-long-form-carousel__track " + (isLooping ? "is-looping" : "is-static")} style={trackStyle}>
+              {groups.map((duplicate) => (
+                <div
+                  className="bfs-long-form-carousel__group"
+                  key={duplicate ? "duplicate" : "primary"}
+                  aria-hidden={duplicate ? true : undefined}
+                >
+                  {courses.map((course) => (
+                    <LongFormCourseLink
+                      key={(duplicate ? "duplicate-" : "primary-") + course.id}
+                      course={course}
+                      active={activeCardKey === ((duplicate ? "duplicate-" : "primary-") + course.id)}
+                      dimmed={activeCardKey !== null && activeCardKey !== ((duplicate ? "duplicate-" : "primary-") + course.id)}
+                      duplicate={duplicate}
+                      onHover={() => setHoveredCardKey((duplicate ? "duplicate-" : "primary-") + course.id)}
+                      onLeave={() => setHoveredCardKey(null)}
+                      onFocus={() => setFocusedCardKey((duplicate ? "duplicate-" : "primary-") + course.id)}
+                      onBlur={() => setFocusedCardKey(null)}
+                    />
+                  ))}
+                </div>
               ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </section>

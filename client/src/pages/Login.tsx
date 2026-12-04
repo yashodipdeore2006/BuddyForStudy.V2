@@ -5,13 +5,14 @@ import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { routes } from "@/lib/routes";
-import { getAuthDestination, readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { readAuthNavigationState, toAuthNavigationState } from "@/lib/authNavigation";
+import { resolvePostAuthDestination } from "@/lib/postAuthDestination";
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { session, profile, signIn, signInWithGoogle } = useAuth();
-  const googleProfileRedirect = useRef(false);
+  const redirectStarted = useRef(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -20,30 +21,21 @@ export default function Login() {
   const [needsVerification, setNeedsVerification] = useState(false);
 
   const authFlow = useMemo(() => readAuthNavigationState(location.state), [location.state]);
-  const destination = useMemo(() => getAuthDestination(authFlow, routes.home()), [authFlow]);
 
   useEffect(() => {
-    if (session && profile) {
-      if (profile.role === 'admin') {
-        navigate(routes.adminHome(), { replace: true });
-      } else if (googleProfileRedirect.current) {
-        googleProfileRedirect.current = false;
-        navigate(routes.profile(), { replace: true, state: toAuthNavigationState(authFlow) });
-      } else {
-        navigate(destination.to, { replace: true, state: destination.state });
-      }
-    }
-  }, [session, profile, navigate, authFlow, destination]);
+    if (!session || !profile || redirectStarted.current) return;
+    redirectStarted.current = true;
+    void resolvePostAuthDestination(authFlow, profile.role).then((destination) => {
+      navigate(destination.to, { replace: true, state: destination.state });
+    });
+  }, [session, profile, navigate, authFlow]);
 
   const handleGoogle = async (credential: string) => {
-    // Keep users with a protected destination or resumable action on that destination.
-    googleProfileRedirect.current = !authFlow.from && !authFlow.resumeIntent && !authFlow.resumeContext;
     setError(null);
     setLoading(true);
     try {
       await signInWithGoogle(credential);
     } catch (err) {
-      googleProfileRedirect.current = false;
       setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.');
     } finally {
       setLoading(false);

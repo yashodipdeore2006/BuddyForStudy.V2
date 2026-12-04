@@ -14,9 +14,24 @@ const SiteSettingsContext = createContext<SiteSettingsContextValue>({
 
 function uniqueFooterLinks(links: SiteSettings["footerLinks"]): SiteSettings["footerLinks"] {
   const seen = new Set<string>();
+  const allowedGroups = new Set(["company", "discover", "plans_support", "policies"]);
+
   return links.filter((link) => {
-    const key = [link.group, link.label.trim().toLowerCase(), link.href.trim()].join("|");
-    if (!key || seen.has(key)) return false;
+    if (!link || typeof link !== "object") return false;
+
+    const label = typeof link.label === "string" ? link.label.trim() : "";
+    const href = typeof link.href === "string" ? link.href.trim() : "";
+    const group = typeof link.group === "string" ? link.group : "";
+    const normalizedHref = href.toLowerCase();
+    const hasSafeDestination = (href.startsWith("/") && !href.startsWith("//"))
+      || normalizedHref.startsWith("https://")
+      || normalizedHref.startsWith("http://");
+
+    // CMS values are runtime data: never render an unlabeled or unsafe footer link.
+    if (!label || !href || !allowedGroups.has(group) || !hasSafeDestination) return false;
+
+    const key = [group, label.toLowerCase(), href].join("|");
+    if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });

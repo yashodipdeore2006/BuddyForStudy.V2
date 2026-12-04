@@ -7,6 +7,7 @@ This directory is the single home for project documentation. Start with [the rep
 - [Repository structure and local development commands](REPOSITORY_STRUCTURE.md)
 - [Backend API, environment variables, AI provider setup, and deployment checks](backend/README.md)
 - [Deployment runbook](DEPLOYMENT.md)
+- [Contact form operations and production smoke test](CONTACT_SUPPORT_OPERATIONS.md)
 - [Public-page SEO and frontend security headers](PUBLIC_PAGE_SEO_AND_SECURITY.md)
 - [Public pages and admin CMS release handover](PUBLIC_PAGES_RELEASE_HANDOVER.md)
 - [Learner experience, discovery, trials and Build with AI implementation specification](LEARNER_EXPERIENCE_AND_DISCOVERY_IMPLEMENTATION_SPEC.md)

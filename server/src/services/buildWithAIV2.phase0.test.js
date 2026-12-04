@@ -303,7 +303,7 @@ test("MERN stack normal-search snapshot and structured request telemetry remain 
   assert.equal(hitLog.quotaUnits, 0);
 });
 
-test("buildCourse output for the fixed Gemini response matches the Phase 0 snapshot", async () => {
+test("buildCourse output preserves the Phase 0 structure with compact project briefs", async () => {
   const built = await buildCourse(fixedGeminiRoadmapResponse, {
     topic: "MERN stack",
     level: "Beginner",
@@ -320,16 +320,14 @@ test("buildCourse output for the fixed Gemini response matches the Phase 0 snaps
     logger: { info() {} }
   });
   const actual = JSON.parse(JSON.stringify(built.course));
-  // Course durations are now estimated learning hours on a self-paced path,
-  // rather than a derived daily schedule. Keep the Phase 0 structure snapshot
-  // stable while asserting the new duration contract explicitly.
   assert.match(built.course.duration, /learning hours · self-paced/);
   delete actual.duration;
   const expectedBaseline = structuredClone(phase0ExpectedSnapshots.builtCourse);
   delete expectedBaseline.duration;
+
   // Later roadmap phases add goal-specific modules to the original Phase 0 output.
-  // Keep this snapshot focused on the Phase 0 baseline while explicitly checking
-  // that the additive interview module is present and well-formed.
+  // Keep this snapshot focused on the Phase 0 baseline while checking the additive
+  // interview module and ensuring project briefs now use compact learner-facing copy.
   const goalModules = actual.modules.filter((module) => module.goalModule);
   assert.ok(goalModules.some((module) => module.goalModule === "interview"));
   for (const module of goalModules) {
@@ -337,6 +335,24 @@ test("buildCourse output for the fixed Gemini response matches the Phase 0 snaps
     assert.ok(module.lessons.length > 0);
   }
   actual.modules = actual.modules.filter((module) => !module.goalModule);
+
+  const actualProjects = actual.modules.flatMap((module) => module.lessons.filter((lesson) => lesson.type === "project"));
+  const expectedProjects = expectedBaseline.modules.flatMap((module) => module.lessons.filter((lesson) => lesson.type === "project"));
+  assert.equal(actualProjects.length, expectedProjects.length);
+  for (let index = 0; index < actualProjects.length; index += 1) {
+    const project = actualProjects[index].project;
+    const baseline = expectedProjects[index].project;
+    assert.equal(project.description, baseline.description);
+    assert.equal(project.realWorldScenario, baseline.realWorldScenario);
+    assert.ok(project.description.length <= 165);
+    assert.ok(project.realWorldScenario.length <= 170);
+    assert.ok(project.instructions.length <= 520);
+    assert.ok(project.expectedOutcome.length <= 150);
+    assert.ok(project.objectives.every((item) => item.length <= 105));
+    assert.ok(project.milestones.every((item) => item.length <= 92));
+    delete actualProjects[index].project;
+    delete expectedProjects[index].project;
+  }
 
   assert.deepEqual(actual, expectedBaseline);
 });

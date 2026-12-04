@@ -1016,7 +1016,7 @@ test.describe("canonical learner navigation", () => {
         name: /Still confused about what to learn next\? Stop collecting tutorials\. Start building skills\./,
       })).toBeVisible();
       await expect(page.getByRole("textbox", { name: "What do you want to learn?" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Build my free roadmap" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Build my free roadmap" }).first()).toBeVisible();
       await expect(page.getByRole("link", { name: "Explore courses", exact: true }).first()).toHaveAttribute("href", "/explore");
       await expect(page.locator("#how-it-works")).toBeVisible();
       await expect(page.getByRole("heading", { name: "A learning path that starts with you." })).toBeVisible();

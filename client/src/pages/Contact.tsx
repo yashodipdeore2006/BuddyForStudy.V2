@@ -709,7 +709,7 @@ export default function Contact() {
               <p>
                 Open the learning roadmap builder, describe the role or skill you want to work towards,
                 and use the generated path to organise your next steps.
-                <Link to={routes.buildPath()}> Build a roadmap <ArrowRight size={14} aria-hidden="true" /></Link>.
+                <Link to={routes.buildPath()} aria-label="Build a learning roadmap"> Build a roadmap <ArrowRight size={14} aria-hidden="true" /></Link>.
               </p>
             </details>
             <details className="bfs-contact-faq-item">

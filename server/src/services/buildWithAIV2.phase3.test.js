@@ -95,7 +95,7 @@ test("Java Full Stack requests select the Java-specific playbook ahead of generi
     domain: "software_web",
     topic: "Java Full Stack web development"
   });
-  assert.ok(prompt.includes("JPA/Hibernate"));
+  assert.ok(prompt.includes("JPA and Hibernate"));
   assert.ok(prompt.includes("Spring Boot"));
   assert.ok(prompt.includes("Never include unrelated school subjects"));
 });

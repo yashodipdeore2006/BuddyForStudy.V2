@@ -22,8 +22,10 @@ function uniqueFooterLinks(links: SiteSettings["footerLinks"]): SiteSettings["fo
     const label = typeof link.label === "string" ? link.label.trim() : "";
     const href = typeof link.href === "string" ? link.href.trim() : "";
     const group = typeof link.group === "string" ? link.group : "";
+    const normalizedHref = href.toLowerCase();
     const hasSafeDestination = (href.startsWith("/") && !href.startsWith("//"))
-      || /^https?:\\/\\//i.test(href);
+      || normalizedHref.startsWith("https://")
+      || normalizedHref.startsWith("http://");
 
     // CMS values are runtime data: never render an unlabeled or unsafe footer link.
     if (!label || !href || !allowedGroups.has(group) || !hasSafeDestination) return false;
